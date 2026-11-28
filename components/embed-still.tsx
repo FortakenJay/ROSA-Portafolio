@@ -2,7 +2,7 @@
 
 import { PlayIcon, PresentationIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import { embedName, embedSrc, type Embed } from "@/lib/embeds";
+import { embedName, embedSrc, isVideoEmbed, type Embed } from "@/lib/embeds";
 
 const play =
   "player-control player-play pointer-events-none absolute top-1/2 left-1/2 z-10 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full";
@@ -23,7 +23,7 @@ export function EmbedStill({
   controls?: boolean;
 }) {
   const [live, setLive] = useState(false);
-  const video = embed.provider === "youtube";
+  const video = isVideoEmbed(embed);
   const title = alt || embedName(embed);
   const frame = `relative block overflow-hidden bg-paper ${className ?? ""}`;
   const ratio = { aspectRatio: `${width} / ${height}` };
