@@ -1,4 +1,5 @@
 import { thumbHashToDataURL } from "thumbhash";
+import { EmbedStill } from "@/components/embed-still";
 import { VideoStill } from "@/components/video-still";
 import type { CmsImage } from "@/lib/cms";
 
@@ -19,6 +20,18 @@ export function ArtworkImage({
   controls?: boolean;
   fullscreen?: boolean;
 }) {
+  if (image.variants.embed) {
+    return (
+      <EmbedStill
+        embed={image.variants.embed}
+        width={image.width}
+        height={image.height}
+        alt={image.alt}
+        className={className}
+        controls={controls}
+      />
+    );
+  }
   if (image.variants.video) {
     return (
       <VideoStill

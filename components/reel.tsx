@@ -224,7 +224,8 @@ function ReelStage({
   onMove: () => void;
   onFull: () => void;
 }) {
-  const video = frame.kind === "image" && Boolean(frame.image.variants.video);
+  const embed = frame.kind === "image" && Boolean(frame.image.variants.embed);
+  const video = embed || (frame.kind === "image" && Boolean(frame.image.variants.video));
   return (
     <div ref={stage} className={`reel-stage relative border-2 border-ink p-1.5 ${open ? "is-open" : ""}`} style={playing && !lit ? { cursor: "none" } : undefined}>
       <div className="reel-frame relative border-2 border-ink" onPointerMove={onMove}>
@@ -247,7 +248,7 @@ function ReelStage({
             {playing ? <PauseIcon weight="light" size={28} aria-hidden="true" /> : <PlayIcon weight="light" size={28} aria-hidden="true" />}
           </button>
         )}
-        <button
+        {embed ? null : <button
           type="button"
           onClick={onFull}
           onPointerDown={onPointer}
@@ -257,7 +258,7 @@ function ReelStage({
           className={`player-control absolute right-3 bottom-3 z-10 grid size-11 cursor-pointer place-items-center transition-opacity duration-500 motion-reduce:transition-none ${lit ? "opacity-100" : "pointer-events-none opacity-0"}`}
         >
           {expanded ? <ArrowsInIcon weight="light" size={22} aria-hidden="true" /> : <ArrowsOutIcon weight="light" size={22} aria-hidden="true" />}
-        </button>
+        </button>}
       </div>
     </div>
   );
