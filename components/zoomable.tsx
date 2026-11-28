@@ -109,7 +109,7 @@ export function Zoomable({
     }
   }
 
-  if (shot.kind === "image" && shot.image.variants.video) {
+  if (shot.kind === "image" && (shot.image.variants.video || shot.image.variants.embed)) {
     return <ArtworkImage image={shot.image} sizes="(min-width: 56rem) 56rem, 100vw" className="w-full" />;
   }
 

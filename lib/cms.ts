@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { embedOf, type Embed } from "@/lib/embeds";
 
 export type CmsImage = {
   id: string;
@@ -15,6 +16,7 @@ export type CmsImage = {
     lightbox: string;
     video?: string;
     poster?: string;
+    embed?: Embed;
   };
 };
 
@@ -66,6 +68,19 @@ function asImage(row: Record<string, unknown> | null): CmsImage | null {
   const variants = row.variants as CmsImage["variants"] | null;
   const width = Number(row.width);
   const height = Number(row.height);
+  if (variants?.embed) {
+    const embed = embedOf(variants.embed);
+    if (!embed) return null;
+    return {
+      id: String(row.id),
+      width: width || 16,
+      height: height || 9,
+      alt: String(row.alt_text ?? ""),
+      thumbhash: null,
+      dominantColor: null,
+      variants: { widths: [], avif: {}, webp: {}, lightbox: "", embed },
+    };
+  }
   if (variants?.video) {
     return {
       id: String(row.id),
