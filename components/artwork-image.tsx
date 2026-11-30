@@ -73,13 +73,22 @@ export function ArtworkImage({
   );
 }
 
+// Decoding a thumbhash draws a small PNG. Keep each one, so a reel that changes frames does not redraw them.
+const thumbs = new Map<string, string | null>();
+
 function thumbUrl(value: string | null) {
   if (!value) return null;
+  const known = thumbs.get(value);
+  if (known !== undefined) return known;
+  let url: string | null = null;
   try {
     const binary = atob(value);
     const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    return thumbHashToDataURL(bytes);
+    url = thumbHashToDataURL(bytes);
   } catch {
-    return null;
+    url = null;
   }
+  if (thumbs.size > 500) thumbs.clear();
+  thumbs.set(value, url);
+  return url;
 }

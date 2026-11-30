@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { preconnect } from "react-dom";
 import { Curtain } from "@/components/curtain";
 import { QueryProvider } from "@/components/query-provider";
 import { RoutePreview } from "@/components/route-preview";
@@ -21,11 +22,13 @@ const display = localFont({
   variable: "--font-display",
 });
 
+// The creepy look's fonts load when that look is on, so a first visit in the cutesy look does not wait on them.
 const creepyDisplay = localFont({
   src: "./fonts/unifrakturmaguntia-latin-400.woff2",
   weight: "400",
   style: "normal",
   display: "swap",
+  preload: false,
   adjustFontFallback: "Times New Roman",
   variable: "--font-creepy-display",
 });
@@ -36,6 +39,7 @@ const creepyBody = localFont({
     { path: "./fonts/spectral-latin-400-italic.woff2", weight: "400", style: "italic" },
   ],
   display: "swap",
+  preload: false,
   adjustFontFallback: "Times New Roman",
   variable: "--font-creepy-body",
 });
@@ -95,6 +99,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const site = await getSite();
   const name = nameOf(site);
+  // Every picture comes from Supabase Storage. Open that connection while the HTML is still arriving.
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL) preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${creepyDisplay.variable} ${creepyBody.variable} h-full antialiased`} suppressHydrationWarning>
@@ -104,6 +110,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             __html: `try{if(sessionStorage.getItem("rosa-curtain")==="seen")document.documentElement.dataset.curtain="seen";if(localStorage.getItem("rosa-look")==="creepy")document.documentElement.dataset.look="creepy"}catch(e){}`,
           }}
         />
+        <noscript>
+          <style>{".curtain,.curtain-petals{display:none!important}html,body{overflow:auto!important}"}</style>
+        </noscript>
         <JsonLd data={graph(personNode(site), websiteNode(site))} />
         <QueryProvider>
           <Curtain name={name} />
