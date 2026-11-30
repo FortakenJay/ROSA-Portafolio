@@ -1,97 +1,26 @@
 "use client";
 
 import { ArrowsInIcon, ArrowsOutIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
-import { useEffect, useRef, useState, type RefObject } from "react";
-import { canRequestFullscreen, holdPlate, lockPage, releasePlate } from "@/components/fill-screen";
+import { useRef, useState, type RefObject } from "react";
+import { canRequestFullscreen, holdPlate, releasePlate } from "@/components/fill-screen";
+import { useFadingControls, useFullscreenFlag, usePageFill } from "@/components/player-controls";
 
 const chrome =
   "player-control absolute z-10 grid place-items-center transition-opacity duration-500 motion-reduce:transition-none";
 
 function usePlayerChrome(playing: boolean) {
   const frame = useRef<HTMLDivElement>(null);
-  const idle = useRef<number | null>(null);
-  const playingRef = useRef(playing);
   // A second tap while the browser is still answering the first request is ignored.
   const requesting = useRef(false);
-  const [lit, setLit] = useState(true);
-  const [full, setFull] = useState(false);
-  const [open, setOpen] = useState(false);
-
-  function clearIdle() {
-    if (idle.current === null) return;
-    window.clearTimeout(idle.current);
-    idle.current = null;
-  }
-
-  function fadeLater() {
-    clearIdle();
-    if (!playingRef.current) return;
-    idle.current = window.setTimeout(() => {
-      idle.current = null;
-      if (!playingRef.current) {
-        setLit(true);
-        return;
-      }
-      setLit(false);
-    }, 1600);
-  }
-
-  function showControls() {
-    setLit(true);
-    fadeLater();
-  }
+  const { lit, setLit, playingRef, clearIdle, showControls } = useFadingControls(playing);
+  const [full, setFull] = useFullscreenFlag(frame);
+  const [open, setOpen] = usePageFill(frame);
 
   function holdOpen() {
     playingRef.current = false;
     setLit(true);
     clearIdle();
   }
-
-  useEffect(() => {
-    playingRef.current = playing;
-    if (idle.current !== null) {
-      window.clearTimeout(idle.current);
-      idle.current = null;
-    }
-    if (!playing) return;
-    idle.current = window.setTimeout(() => {
-      idle.current = null;
-      if (!playingRef.current) return;
-      setLit(false);
-    }, 1600);
-    return () => {
-      if (idle.current === null) return;
-      window.clearTimeout(idle.current);
-      idle.current = null;
-    };
-  }, [playing]);
-
-  useEffect(() => {
-    function onChange() {
-      const node = frame.current;
-      const active = document.fullscreenElement === node;
-      setFull(active);
-      if (active || !node) return;
-      releasePlate(node);
-    }
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const unlock = lockPage();
-    function onKey(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      if (frame.current) releasePlate(frame.current);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => {
-      unlock();
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   // `native` opens the phone's own video player (iPhone) and says whether it did.
   async function toggleFull(native?: () => boolean) {

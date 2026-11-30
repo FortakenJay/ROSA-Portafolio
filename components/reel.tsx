@@ -3,42 +3,22 @@
 import { ArrowsInIcon, ArrowsOutIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArtworkImage } from "@/components/artwork-image";
-import { canRequestFullscreen, holdPlate, lockPage, releasePlate } from "@/components/fill-screen";
+import { canRequestFullscreen, holdPlate, releasePlate } from "@/components/fill-screen";
 import { Plate } from "@/components/plate";
+import { useFadingControls, useFullscreenFlag, usePageFill } from "@/components/player-controls";
 import type { Shot } from "@/lib/shots";
+import { prefersReducedMotion } from "@/lib/motion";
 
 function useReelChrome(playing: boolean) {
   const stage = useRef<HTMLDivElement>(null);
-  const idle = useRef<number | null>(null);
+  // Keyboard focus keeps the controls lit; a pointer press that focuses them does not.
   const held = useRef(false);
   const fromPointer = useRef(false);
-  const playingRef = useRef(playing);
   // A second tap while the browser is still answering the first request is ignored.
   const requesting = useRef(false);
-  const [full, setFull] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [lit, setLit] = useState(true);
-
-  function clearIdle() {
-    if (idle.current === null) return;
-    window.clearTimeout(idle.current);
-    idle.current = null;
-  }
-
-  function fadeLater() {
-    clearIdle();
-    if (held.current || !playingRef.current) return;
-    idle.current = window.setTimeout(() => {
-      idle.current = null;
-      if (!playingRef.current) return;
-      setLit(false);
-    }, 1600);
-  }
-
-  function showControls() {
-    setLit(true);
-    fadeLater();
-  }
+  const { lit, setLit, clearIdle, fadeLater, showControls } = useFadingControls(playing, held);
+  const [full] = useFullscreenFlag(stage);
+  const [open, setOpen] = usePageFill(stage);
 
   function holdControls() {
     if (fromPointer.current) {
@@ -60,56 +40,6 @@ function useReelChrome(playing: boolean) {
     fadeLater();
   }
 
-  function restorePlate(node: HTMLElement) {
-    releasePlate(node);
-  }
-
-  useEffect(() => {
-    function onChange() {
-      const node = stage.current;
-      const active = document.fullscreenElement === node;
-      setFull(active);
-      if (!active && node) restorePlate(node);
-    }
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const unlock = lockPage();
-    function onKey(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      const node = stage.current;
-      if (node) restorePlate(node);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => {
-      unlock();
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  useEffect(() => {
-    playingRef.current = playing;
-    if (idle.current !== null) {
-      window.clearTimeout(idle.current);
-      idle.current = null;
-    }
-    if (!playing) return;
-    idle.current = window.setTimeout(() => {
-      idle.current = null;
-      if (!playingRef.current) return;
-      setLit(false);
-    }, 1600);
-    return () => {
-      if (idle.current === null) return;
-      window.clearTimeout(idle.current);
-      idle.current = null;
-    };
-  }, [playing]);
-
   async function toggleFull() {
     const node = stage.current;
     if (!node || requesting.current) return;
@@ -119,10 +49,10 @@ function useReelChrome(playing: boolean) {
         try {
           await document.exitFullscreen();
         } catch {
-          restorePlate(node);
+          releasePlate(node);
         }
       } else {
-        restorePlate(node);
+        releasePlate(node);
       }
       return;
     }
@@ -158,7 +88,7 @@ export function Reel({ frames, priority = false }: { frames: Shot[]; priority?: 
 
   useEffect(() => {
     if (!playing) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = prefersReducedMotion();
     if (reduce) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % frames.length);
@@ -167,7 +97,7 @@ export function Reel({ frames, priority = false }: { frames: Shot[]; priority?: 
   }, [playing, frames.length]);
 
   function onPlay() {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = prefersReducedMotion();
     if (reduce) {
       setIndex((current) => (current + 1) % frames.length);
       return;

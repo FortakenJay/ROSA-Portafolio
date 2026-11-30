@@ -94,6 +94,12 @@ export const projects: Project[] = [
   },
 ];
 
+// The drawing a stand-in project opens with, without its caption.
+export function firstPlate(project: Project): PlateSpec {
+  const { motif, palette, flip } = project.frames[0];
+  return { motif, palette, flip };
+}
+
 export const gallery: GalleryPiece[] = [
   {
     title: "Parasol studies",

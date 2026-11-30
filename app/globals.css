@@ -326,19 +326,7 @@ dialog.zoom-dialog {
   overflow: hidden;
 }
 
-.reel-stage.is-open {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  box-sizing: border-box;
-  width: 100vw;
-  height: 100dvh;
-  margin: 0;
-  border: 0;
-  background: var(--paper);
-  padding: 0;
-}
-
+.reel-stage.is-open,
 .reel-stage:fullscreen {
   position: fixed;
   inset: 0;

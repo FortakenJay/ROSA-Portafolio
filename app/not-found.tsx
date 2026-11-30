@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { DropMissing } from "@/components/drop-missing";
+import { TextLink } from "@/components/text-link";
 
 const lines = {
   cutesy: {
@@ -22,12 +22,9 @@ export default function NotFound() {
         <div key={look} className={look === "creepy" ? "not-found-creepy" : "not-found-cutesy"}>
           <h1 className="pb-1 font-display text-5xl leading-[1.1]">{lines[look].title}</h1>
           <p className="mt-4 max-w-md border-b-2 border-rose pb-2 font-body text-xl leading-relaxed italic">{lines[look].sentence}</p>
-          <Link
-            href="/"
-            className="mt-8 inline-flex min-h-11 items-center font-body text-lg leading-none text-ink underline decoration-2 underline-offset-8 transition-colors duration-300 hover:text-rose"
-          >
+          <TextLink href="/" className="mt-8">
             {lines[look].home}
-          </Link>
+          </TextLink>
         </div>
       ))}
     </section>

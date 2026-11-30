@@ -1,5 +1,5 @@
 export function keyForPath(pathname: string): readonly string[] | null {
-  const path = normalize(pathname);
+  const path = normalizePath(pathname);
   if (path === "/") return ["rosa", "home"];
   if (path === "/about") return ["rosa", "about"];
   if (path === "/projects") return ["rosa", "projects"];
@@ -9,7 +9,8 @@ export function keyForPath(pathname: string): readonly string[] | null {
   return null;
 }
 
-function normalize(pathname: string) {
+// "/projects/" and "/projects" are one page; percent-escapes are decoded.
+export function normalizePath(pathname: string) {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   try {
     return decodeURI(path);

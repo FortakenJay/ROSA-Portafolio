@@ -3,7 +3,7 @@ import { HomeView, type HomeModel } from "@/components/home-view";
 import { JsonLd } from "@/components/json-ld";
 import { Remember } from "@/components/remember";
 import { devStandIns, getSite } from "@/lib/cms";
-import { projects } from "@/lib/content";
+import { firstPlate, projects } from "@/lib/content";
 import { keyForPath } from "@/lib/page-cache";
 import { graph, homeTitle, imageUrl, nameOf, pageMetadata, pageNode, PERSON_ID, siteDescription, withAlt } from "@/lib/seo";
 
@@ -25,7 +25,7 @@ export default async function Home() {
             slug: featured.slug,
             title: featured.title,
             logline: featured.logline,
-            frame: { motif: featured.frames[0].motif, palette: featured.frames[0].palette, flip: featured.frames[0].flip },
+            frame: firstPlate(featured),
           }
         : null,
   };

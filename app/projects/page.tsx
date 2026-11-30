@@ -3,16 +3,12 @@ import { JsonLd } from "@/components/json-ld";
 import { ProjectsView, type ProjectCard, type ProjectsModel } from "@/components/projects-view";
 import { Remember } from "@/components/remember";
 import { devStandIns, getProjects, getSite, type CmsProject, type SiteContent } from "@/lib/cms";
-import { projects } from "@/lib/content";
+import { firstPlate, projects } from "@/lib/content";
 import { keyForPath } from "@/lib/page-cache";
-import { absoluteUrl, breadcrumbNode, graph, nameOf, pageMetadata, pageNode, PERSON_ID, roleInSentence, titleFor, withAlt } from "@/lib/seo";
-import { clip, listOf } from "@/lib/seo-text";
+import { absoluteUrl, breadcrumbNode, graph, listingDescription, nameOf, pageMetadata, pageNode, PERSON_ID, titleFor, withAlt } from "@/lib/seo";
 
 function projectsDescription(site: SiteContent | null, published: CmsProject[]) {
-  const name = nameOf(site);
-  const titles = published.map((project) => project.title);
-  if (titles.length === 0) return `Projects by ${name}, ${roleInSentence()}.`;
-  return clip(`Projects by ${name}, ${roleInSentence()}: ${listOf(titles)}.`);
+  return listingDescription("Projects", site, published.map((project) => project.title));
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,7 +26,7 @@ export default async function ProjectsPage() {
         title: project.title,
         logline: project.logline,
         image: null,
-        frame: { motif: project.frames[0].motif, palette: project.frames[0].palette, flip: project.frames[0].flip },
+        frame: firstPlate(project),
       }))
     : fromDatabase.map((project) => ({
         slug: project.slug,

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArtworkImage } from "@/components/artwork-image";
 import { Plate } from "@/components/plate";
 import type { Shot } from "@/lib/shots";
+import { storageUrl } from "@/lib/storage";
 
 const minScale = 1;
 const maxScale = 4;
@@ -174,7 +175,7 @@ export function Zoomable({
                 // The full-size file loads when the viewer opens, not with the page.
                 open ? (
                   <img
-                    src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/portfolio/${shot.image.variants.lightbox}`}
+                    src={storageUrl(shot.image.variants.lightbox)}
                     alt={shot.image.alt}
                     width={shot.image.width}
                     height={shot.image.height}

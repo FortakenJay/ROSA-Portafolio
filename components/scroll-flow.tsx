@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
+import { prefersReducedMotion } from "@/lib/motion";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -14,7 +15,7 @@ export function ScrollFlow({ children }: { children: React.ReactNode }) {
 
   useGSAP(
     (_context, contextSafe) => {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const reduce = prefersReducedMotion();
       if (reduce || !contextSafe) return;
 
       const start = contextSafe(() => {

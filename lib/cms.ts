@@ -56,6 +56,15 @@ export function devStandIns() {
 
 const IMAGE_FIELDS = "id, processing_status, variants, width, height, alt_text, thumbhash, dominant_color";
 
+// The fields every project query reads, with its cover picture.
+const PROJECT_FIELDS = `slug, title, subheading, cover:images!projects_cover_image_id_fkey(${IMAGE_FIELDS})`;
+
+// A failed query stops the render with one message for visitors; the details go to the server log.
+function failed(error: { message: string }): never {
+  console.error(error.message);
+  throw new Error("The portfolio could not be loaded.");
+}
+
 function reader() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -68,36 +77,22 @@ function asImage(row: Record<string, unknown> | null): CmsImage | null {
   const variants = row.variants as CmsImage["variants"] | null;
   const width = Number(row.width);
   const height = Number(row.height);
+  // A video or an embed: no image sizes, a 16:9 shape when the row has none, and no placeholder.
+  const media = (extra: Partial<CmsImage["variants"]>): CmsImage => ({
+    id: String(row.id),
+    width: width || 16,
+    height: height || 9,
+    alt: String(row.alt_text ?? ""),
+    thumbhash: null,
+    dominantColor: null,
+    variants: { widths: [], avif: {}, webp: {}, lightbox: "", ...extra },
+  });
   if (variants?.embed) {
     const embed = embedOf(variants.embed);
-    if (!embed) return null;
-    return {
-      id: String(row.id),
-      width: width || 16,
-      height: height || 9,
-      alt: String(row.alt_text ?? ""),
-      thumbhash: null,
-      dominantColor: null,
-      variants: { widths: [], avif: {}, webp: {}, lightbox: "", embed },
-    };
+    return embed ? media({ embed }) : null;
   }
   if (variants?.video) {
-    return {
-      id: String(row.id),
-      width: width || 16,
-      height: height || 9,
-      alt: String(row.alt_text ?? ""),
-      thumbhash: null,
-      dominantColor: null,
-      variants: {
-        widths: [],
-        avif: {},
-        webp: {},
-        lightbox: "",
-        video: variants.video,
-        poster: typeof variants.poster === "string" ? variants.poster : undefined,
-      },
-    };
+    return media({ video: variants.video, poster: typeof variants.poster === "string" ? variants.poster : undefined });
   }
   if (!variants?.widths?.length || !variants.webp || !variants.avif || !variants.lightbox || !width || !height) return null;
   return {
@@ -109,6 +104,21 @@ function asImage(row: Record<string, unknown> | null): CmsImage | null {
     dominantColor: (row.dominant_color as string | null) ?? null,
     variants,
   };
+}
+
+type Row = Record<string, unknown>;
+
+function projectBase(row: Row) {
+  return {
+    slug: row.slug as string,
+    title: row.title as string,
+    subheading: (row.subheading as string | null) ?? "",
+    cover: asImage(coverRow(row.cover)),
+  };
+}
+
+function sectionOf(row: unknown) {
+  return (row as { section_id?: string | null }).section_id ?? null;
 }
 
 function coverRow(value: unknown) {
@@ -133,17 +143,11 @@ async function imagesForPaths(supabase: SupabaseClient, paths: Array<string | nu
   const found = new Map<string, CmsImage>();
   if (wanted.length === 0) return found;
   const { data, error } = await supabase.from("images").select(`${IMAGE_FIELDS}, original_path`).in("original_path", wanted);
-  if (error) {
-    console.error(error.message);
-    throw new Error("The portfolio could not be loaded.");
-  }
+  if (error) failed(error);
   const rows = (data ?? []) as Array<Record<string, unknown>>;
   for (const path of wanted) {
     const matches = rows.filter((row) => row.original_path === path);
-    if (matches.length > 1) {
-      console.error(`More than one picture is stored at ${path}.`);
-      throw new Error("The portfolio could not be loaded.");
-    }
+    if (matches.length > 1) failed({ message: `More than one picture is stored at ${path}.` });
     const image = asImage(matches[0] ?? null);
     if (image) found.set(path, image);
   }
@@ -157,10 +161,7 @@ export async function getSite(): Promise<SiteContent | null> {
   const supabase = reader();
   if (!supabase) return null;
   const { data, error } = await supabase.from("site").select("*").eq("id", 1).maybeSingle();
-  if (error) {
-    console.error(error.message);
-    throw new Error("The portfolio could not be loaded.");
-  }
+  if (error) failed(error);
   if (!data) return null;
   const socials = [
     { name: "Instagram", href: data.instagram_url as string },
@@ -191,20 +192,14 @@ export async function getProjects(): Promise<CmsProject[]> {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("projects")
-    .select(`slug, title, subheading, cover:images!projects_cover_image_id_fkey(${IMAGE_FIELDS}), project_images(caption, sort, image:images(${IMAGE_FIELDS}))`)
+    .select(`${PROJECT_FIELDS}, project_images(caption, sort, image:images(${IMAGE_FIELDS}))`)
     .not("published_at", "is", null)
     .order("sort");
-  if (error) {
-    console.error(error.message);
-    throw new Error("The portfolio could not be loaded.");
-  }
+  if (error) failed(error);
   return (data ?? []).map((row) => ({
-    slug: row.slug as string,
-    title: row.title as string,
-    subheading: (row.subheading as string | null) ?? "",
+    ...projectBase(row),
     images: picturesOf(row.project_images),
     sections: [],
-    cover: asImage(coverRow(row.cover)),
   }));
 }
 
@@ -216,29 +211,23 @@ export async function getProject(slug: string): Promise<CmsProject | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("projects")
-    .select(`slug, title, subheading, cover:images!projects_cover_image_id_fkey(${IMAGE_FIELDS}), project_images(caption, sort, section_id, image:images(${IMAGE_FIELDS})), project_sections(id, title, sort)`)
+    .select(`${PROJECT_FIELDS}, project_images(caption, sort, section_id, image:images(${IMAGE_FIELDS})), project_sections(id, title, sort)`)
     .eq("slug", slug)
     .not("published_at", "is", null)
     .maybeSingle();
-  if (error) {
-    console.error(error.message);
-    throw new Error("The portfolio could not be loaded.");
-  }
+  if (error) failed(error);
   if (!data) return null;
   const joins = Array.isArray(data.project_images) ? data.project_images : [];
   const sectionRows = Array.isArray(data.project_sections) ? data.project_sections : [];
   return {
-    slug: data.slug as string,
-    title: data.title as string,
-    subheading: (data.subheading as string | null) ?? "",
-    cover: asImage(coverRow(data.cover)),
-    images: picturesOf(joins.filter((row) => !(row as { section_id?: string | null }).section_id)),
+    ...projectBase(data),
+    images: picturesOf(joins.filter((row) => !sectionOf(row))),
     sections: sectionRows
       .map((section) => section as { id: string; title: string; sort?: number })
       .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
       .map((section) => ({
         title: section.title,
-        images: picturesOf(joins.filter((row) => (row as { section_id?: string | null }).section_id === section.id)),
+        images: picturesOf(joins.filter((row) => sectionOf(row) === section.id)),
       })),
   };
 }
@@ -254,10 +243,7 @@ export async function getIllustrations(): Promise<CmsIllustration[]> {
     .select(`title, caption, illustration_images(caption, sort, image:images(${IMAGE_FIELDS}))`)
     .not("published_at", "is", null)
     .order("sort");
-  if (error) {
-    console.error(error.message);
-    throw new Error("The portfolio could not be loaded.");
-  }
+  if (error) failed(error);
   return (data ?? []).map((row) => ({
     title: row.title as string,
     caption: row.caption as string,

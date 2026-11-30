@@ -3,9 +3,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { keyForPath } from "@/lib/page-cache";
+import { keyForPath, normalizePath } from "@/lib/page-cache";
 
-export type PagePreview = { pathname: string; data: unknown };
+type PagePreview = { pathname: string; data: unknown };
 
 const PreviewContext = createContext<PagePreview | null>(null);
 
@@ -101,8 +101,8 @@ function ClickCatcher({
         return;
       }
       if (url.origin !== location.origin || (url.protocol !== "http:" && url.protocol !== "https:")) return;
-      const nextPath = decodePath(url.pathname);
-      if (nextPath === decodePath(location.pathname)) return;
+      const nextPath = normalizePath(url.pathname);
+      if (nextPath === normalizePath(location.pathname)) return;
       const key = keyForPath(nextPath);
       if (!key) return;
       setPreview({ pathname: nextPath, data: queryClient.getQueryData([...key]) ?? null });
@@ -112,13 +112,4 @@ function ClickCatcher({
     return () => window.removeEventListener("click", onClick);
   }, [queryClient, setPreview]);
   return children;
-}
-
-function decodePath(pathname: string) {
-  const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
-  try {
-    return decodeURI(path);
-  } catch {
-    return path;
-  }
 }
