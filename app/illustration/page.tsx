@@ -41,7 +41,7 @@ export default async function IllustrationPage() {
       : devStandIns()
         ? standInPieces
         : [];
-  const illustration = { pieces };
+  const illustration: IllustrationModel = { pieces, name };
   const crumbs = [
     { name: "Home", path: "/" },
     { name: "Illustration", path: "/illustration" },
@@ -58,7 +58,7 @@ export default async function IllustrationPage() {
           .filter((item) => item.pictures.length > 0)
           .map((item) => {
             const images = item.pictures
-              .map((picture) => imageObject(picture.image, picture.caption || item.caption || item.title))
+              .map((picture) => imageObject(picture.image, picture.caption || item.caption || item.title, name))
               .filter((node) => node !== null);
             return {
               "@type": "VisualArtwork",

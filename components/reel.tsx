@@ -13,6 +13,8 @@ function useReelChrome(playing: boolean) {
   const held = useRef(false);
   const fromPointer = useRef(false);
   const playingRef = useRef(playing);
+  // A second tap while the browser is still answering the first request is ignored.
+  const requesting = useRef(false);
   const [full, setFull] = useState(false);
   const [open, setOpen] = useState(false);
   const [lit, setLit] = useState(true);
@@ -110,7 +112,7 @@ function useReelChrome(playing: boolean) {
 
   async function toggleFull() {
     const node = stage.current;
-    if (!node) return;
+    if (!node || requesting.current) return;
     if (document.fullscreenElement || open) {
       setOpen(false);
       if (document.fullscreenElement) {
@@ -134,10 +136,13 @@ function useReelChrome(playing: boolean) {
       fillPage();
       return;
     }
+    requesting.current = true;
     try {
       await node.requestFullscreen();
     } catch {
-      fillPage();
+      if (document.fullscreenElement !== node) fillPage();
+    } finally {
+      requesting.current = false;
     }
   }
 

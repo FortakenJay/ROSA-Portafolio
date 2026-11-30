@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
-import { ProjectsView, type ProjectCard } from "@/components/projects-view";
+import { ProjectsView, type ProjectCard, type ProjectsModel } from "@/components/projects-view";
 import { Remember } from "@/components/remember";
 import { devStandIns, getProjects, getSite, type CmsProject, type SiteContent } from "@/lib/cms";
 import { projects } from "@/lib/content";
@@ -75,8 +75,8 @@ export default async function ProjectsPage() {
   return (
     <>
       <JsonLd data={structured} />
-      <Remember queryKey={keyForPath("/projects") ?? ["rosa", "projects"]} data={list} />
-      <ProjectsView projects={list} />
+      <Remember queryKey={keyForPath("/projects") ?? ["rosa", "projects"]} data={{ projects: list, name } satisfies ProjectsModel} />
+      <ProjectsView projects={list} name={name} />
     </>
   );
 }

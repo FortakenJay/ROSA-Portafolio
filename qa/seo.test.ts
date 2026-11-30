@@ -7,26 +7,32 @@ test("a description fits a search result and ends on a whole word", () => {
   assert.equal(clip(short), short);
   assert.equal(clip("  spaced \n\n out   text "), "spaced out text");
 
-  const long = "word ".repeat(80);
+  const long = Array.from({ length: 80 }, (_, index) => `word${index}`).join(" ");
   const cut = clip(long);
   assert.ok(cut.length <= 158, `too long: ${cut.length}`);
-  assert.ok(cut.endsWith("word…"), cut);
+  assert.ok(cut.length > 120, `too much cut: ${cut}`);
+  assert.ok(cut.startsWith("word0 word1 word2"), cut);
+  assert.ok(cut.endsWith("…"), cut);
+  // The kept text is the start of the input, cut where a word ends.
+  assert.ok(long.startsWith(cut.slice(0, -1)) && long[cut.length - 1] === " ", `cut mid-word: ${cut}`);
 
   const unbroken = "x".repeat(300);
-  assert.ok(clip(unbroken).length <= 158);
+  const hard = clip(unbroken);
+  assert.ok(hard.length <= 158 && hard.length > 100, `bad length: ${hard.length}`);
+  assert.ok(hard.endsWith("…") && unbroken.startsWith(hard.slice(0, -1)), hard);
 });
 
 test("structured data cannot close its script tag", () => {
   const hostile = {
     name: "</script><script>alert(1)</script>",
     note: "<!-- & -->",
-    separators: "a b c",
+    separators: "a\u2028b\u2029c",
   };
   const out = serializeJsonLd(hostile);
   assert.ok(!out.includes("<"), out);
   assert.ok(!out.includes(">"), out);
   assert.ok(!out.includes("&"), out);
-  assert.ok(!out.includes(" ") && !out.includes(" "), out);
+  assert.ok(!out.includes("\u2028") && !out.includes("\u2029"), out);
   assert.deepEqual(JSON.parse(out), hostile);
 });
 

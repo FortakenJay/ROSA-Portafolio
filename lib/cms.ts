@@ -201,7 +201,7 @@ export async function getProjects(): Promise<CmsProject[]> {
   return (data ?? []).map((row) => ({
     slug: row.slug as string,
     title: row.title as string,
-    subheading: row.subheading as string,
+    subheading: (row.subheading as string | null) ?? "",
     images: picturesOf(row.project_images),
     sections: [],
     cover: asImage(coverRow(row.cover)),
@@ -230,7 +230,7 @@ export async function getProject(slug: string): Promise<CmsProject | null> {
   return {
     slug: data.slug as string,
     title: data.title as string,
-    subheading: data.subheading as string,
+    subheading: (data.subheading as string | null) ?? "",
     cover: asImage(coverRow(data.cover)),
     images: picturesOf(joins.filter((row) => !(row as { section_id?: string | null }).section_id)),
     sections: sectionRows

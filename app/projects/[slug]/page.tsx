@@ -77,7 +77,7 @@ function projectModel(fromDatabase: CmsProject | null, standIn: StandIn | undefi
 }
 
 // Every picture in the project, captioned, for the CreativeWork's image list.
-function projectImages(fromDatabase: CmsProject | null, title: string) {
+function projectImages(fromDatabase: CmsProject | null, title: string, name: string) {
   if (!fromDatabase) return [];
   const pictures = [
     ...(fromDatabase.cover ? [{ image: fromDatabase.cover, caption: title }] : []),
@@ -85,7 +85,7 @@ function projectImages(fromDatabase: CmsProject | null, title: string) {
     ...fromDatabase.sections.flatMap((section) => section.images.map((item) => ({ image: item.image, caption: item.caption || section.title }))),
   ];
   return pictures
-    .map((item) => imageObject(item.image, item.caption))
+    .map((item) => imageObject(item.image, item.caption, name))
     .filter((node) => node !== null)
     .slice(0, 30);
 }
@@ -94,7 +94,7 @@ function projectImages(fromDatabase: CmsProject | null, title: string) {
 function projectStructuredData(site: SiteContent | null, path: string, fromDatabase: CmsProject | null, project: ProjectModel) {
   const url = absoluteUrl(path);
   const description = projectDescription(site, project.title, project.logline);
-  const images = projectImages(fromDatabase, project.title);
+  const images = projectImages(fromDatabase, project.title, nameOf(site));
   const crumbs = [
     { name: "Home", path: "/" },
     { name: "Projects", path: "/projects" },

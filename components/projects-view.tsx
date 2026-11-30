@@ -7,6 +7,9 @@ import type { CmsImage } from "@/lib/cms";
 import type { PlateSpec } from "@/lib/content";
 import { DEFAULT_NAME } from "@/lib/site";
 
+// What the Projects page remembers for its instant preview.
+export type ProjectsModel = { projects: ProjectCard[]; name: string };
+
 export type ProjectCard = {
   slug: string;
   title: string;
@@ -15,10 +18,10 @@ export type ProjectCard = {
   frame: PlateSpec | null;
 };
 
-export function ProjectsView({ projects }: { projects: ProjectCard[] }) {
+export function ProjectsView({ projects, name = DEFAULT_NAME }: { projects: ProjectCard[]; name?: string }) {
   return (
     <section className="mx-auto w-full max-w-3xl px-4 pb-8">
-      <h1 className="sr-only">{`Projects by ${DEFAULT_NAME}`}</h1>
+      <h1 className="sr-only">{`Projects by ${name}`}</h1>
       {projects.length === 0 ? <p className="font-body text-xl leading-relaxed">New work soon.</p> : null}
       <ul className="flex flex-col gap-20">
         {projects.map((project, index) => (
