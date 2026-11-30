@@ -19,7 +19,7 @@ test("a description fits a search result and ends on a whole word", () => {
   const unbroken = "x".repeat(300);
   const hard = clip(unbroken);
   assert.ok(hard.length <= 158 && hard.length > 100, `bad length: ${hard.length}`);
-  assert.ok(hard.startsWith("xxxx") && hard.endsWith("…"), hard);
+  assert.ok(hard.endsWith("…") && unbroken.startsWith(hard.slice(0, -1)), hard);
 });
 
 test("structured data cannot close its script tag", () => {

@@ -112,7 +112,7 @@ function useReelChrome(playing: boolean) {
 
   async function toggleFull() {
     const node = stage.current;
-    if (!node) return;
+    if (!node || requesting.current) return;
     if (document.fullscreenElement || open) {
       setOpen(false);
       if (document.fullscreenElement) {
@@ -126,7 +126,6 @@ function useReelChrome(playing: boolean) {
       }
       return;
     }
-    if (requesting.current) return;
     holdPlate(node);
     // On iPhone there is no Fullscreen API for a <div>: fill the page instead, with the plate held still.
     function fillPage() {

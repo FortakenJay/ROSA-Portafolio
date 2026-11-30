@@ -7,6 +7,9 @@ import type { CmsImage } from "@/lib/cms";
 import type { PlateSpec } from "@/lib/content";
 import { DEFAULT_NAME } from "@/lib/site";
 
+// What the Projects page remembers for its instant preview.
+export type ProjectsModel = { projects: ProjectCard[]; name: string };
+
 export type ProjectCard = {
   slug: string;
   title: string;

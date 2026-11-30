@@ -96,7 +96,7 @@ function usePlayerChrome(playing: boolean) {
   // `native` opens the phone's own video player (iPhone) and says whether it did.
   async function toggleFull(native?: () => boolean) {
     const node = frame.current;
-    if (!node) return;
+    if (!node || requesting.current) return;
     if (document.fullscreenElement === node) {
       try {
         await document.exitFullscreen();
@@ -110,7 +110,6 @@ function usePlayerChrome(playing: boolean) {
       releasePlate(node);
       return;
     }
-    if (requesting.current) return;
     holdPlate(node);
     if (canRequestFullscreen(node)) {
       requesting.current = true;
