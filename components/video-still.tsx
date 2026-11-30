@@ -1,137 +1,17 @@
 "use client";
 
 import { ArrowsInIcon, ArrowsOutIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
-import { useEffect, useRef, useState, type RefObject } from "react";
-import { canRequestFullscreen, holdPlate, lockPage, releasePlate } from "@/components/fill-screen";
-
-const chrome =
-  "player-control absolute z-10 grid place-items-center transition-opacity duration-500 motion-reduce:transition-none";
+import { useRef, useState, type RefObject } from "react";
+import { useFillScreen } from "@/components/fill-screen";
+import { controlLook, playDisc, shownWhen, useFadingControls } from "@/components/player-controls";
 
 function usePlayerChrome(playing: boolean) {
   const frame = useRef<HTMLDivElement>(null);
-  const idle = useRef<number | null>(null);
-  const playingRef = useRef(playing);
-  // A second tap while the browser is still answering the first request is ignored.
-  const requesting = useRef(false);
-  const [lit, setLit] = useState(true);
-  const [full, setFull] = useState(false);
-  const [open, setOpen] = useState(false);
-
-  function clearIdle() {
-    if (idle.current === null) return;
-    window.clearTimeout(idle.current);
-    idle.current = null;
-  }
-
-  function fadeLater() {
-    clearIdle();
-    if (!playingRef.current) return;
-    idle.current = window.setTimeout(() => {
-      idle.current = null;
-      if (!playingRef.current) {
-        setLit(true);
-        return;
-      }
-      setLit(false);
-    }, 1600);
-  }
-
-  function showControls() {
-    setLit(true);
-    fadeLater();
-  }
-
-  function holdOpen() {
-    playingRef.current = false;
-    setLit(true);
-    clearIdle();
-  }
-
-  useEffect(() => {
-    playingRef.current = playing;
-    if (idle.current !== null) {
-      window.clearTimeout(idle.current);
-      idle.current = null;
-    }
-    if (!playing) return;
-    idle.current = window.setTimeout(() => {
-      idle.current = null;
-      if (!playingRef.current) return;
-      setLit(false);
-    }, 1600);
-    return () => {
-      if (idle.current === null) return;
-      window.clearTimeout(idle.current);
-      idle.current = null;
-    };
-  }, [playing]);
-
-  useEffect(() => {
-    function onChange() {
-      const node = frame.current;
-      const active = document.fullscreenElement === node;
-      setFull(active);
-      if (active || !node) return;
-      releasePlate(node);
-    }
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const unlock = lockPage();
-    function onKey(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      if (frame.current) releasePlate(frame.current);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => {
-      unlock();
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  // `native` opens the phone's own video player (iPhone) and says whether it did.
-  async function toggleFull(native?: () => boolean) {
-    const node = frame.current;
-    if (!node || requesting.current) return;
-    if (document.fullscreenElement === node) {
-      try {
-        await document.exitFullscreen();
-      } catch {
-        setFull(false);
-      }
-      return;
-    }
-    if (open) {
-      setOpen(false);
-      releasePlate(node);
-      return;
-    }
-    holdPlate(node);
-    if (canRequestFullscreen(node)) {
-      requesting.current = true;
-      try {
-        await node.requestFullscreen();
-        return;
-      } catch {
-        // Fall through to the phone's player or the page-filling overlay, unless full screen happened anyway.
-        if (document.fullscreenElement === node) return;
-      } finally {
-        requesting.current = false;
-      }
-    }
-    if (native?.()) {
-      releasePlate(node);
-      return;
-    }
-    setOpen(true);
-    showControls();
-  }
-
-  return { frame, lit, full: full || open, open, showControls, holdOpen, toggleFull };
+  const { lit, showControls, keepLit } = useFadingControls(playing);
+  const { full, open, toggle } = useFillScreen(frame, showControls);
+  // A pause keeps the controls up.
+  const holdOpen = () => keepLit(true);
+  return { frame, lit, full: full || open, open, showControls, holdOpen, toggleFull: toggle };
 }
 
 function markFirstFrame(node: HTMLVideoElement) {
@@ -232,7 +112,7 @@ function PlayerButtons({
         className="absolute inset-0 z-10"
         style={{ cursor: !playing || lit ? "pointer" : "none" }}
       />
-      <span aria-hidden="true" className={`${chrome} pointer-events-none player-play top-1/2 left-1/2 size-16 -translate-x-1/2 -translate-y-1/2 rounded-full ${hidden}`}>
+      <span aria-hidden="true" className={`${controlLook} pointer-events-none ${playDisc} ${hidden}`}>
         {playing ? <PauseIcon weight="light" size={28} /> : <PlayIcon weight="light" size={28} />}
       </span>
       {fullscreen ? (
@@ -244,7 +124,7 @@ function PlayerButtons({
           }}
           onFocus={showControls}
           aria-label={full ? "Exit full screen" : "Full screen"}
-          className={`${chrome} right-3 bottom-3 z-20 size-11 ${hidden}`}
+          className={`${controlLook} right-3 bottom-3 z-20 size-11 ${hidden}`}
         >
           {full ? <ArrowsInIcon weight="light" size={22} aria-hidden="true" /> : <ArrowsOutIcon weight="light" size={22} aria-hidden="true" />}
         </button>
@@ -385,7 +265,7 @@ export function VideoStill({
       open={open}
       started={started}
       playing={playing}
-      hidden={!playing || lit ? "opacity-100" : "pointer-events-none opacity-0"}
+      hidden={shownWhen(!playing || lit)}
       showControls={showControls}
       toggle={() => {
         const node = video.current;

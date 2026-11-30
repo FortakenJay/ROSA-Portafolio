@@ -10,6 +10,34 @@ What changed on the public site, why, and what is still open. Newest first.
 - **The curtain.** It still takes about two seconds on each new tab. That is the design, not a loading problem.
 - **Framework JavaScript.** Lighthouse reports about 28 KB unused and 13 KB of old-browser polyfills, all inside Next.js's own bundle. The app cannot trim them.
 
+## 2026-11-30: refactor, no visible change
+
+Dead code and repeated logic, found with knip (unused files, exports, dependencies) and jscpd (copy-paste), then reviewed from four angles (reuse, simplification, efficiency, and whether each fix sits at the right depth) before the second pass.
+
+- Full screen lives in one place. `components/fill-screen.ts` has `useFillScreen`, which covers the browser's Fullscreen API, the iPhone's own video player, and the page-filling overlay for the reel and the video player alike. Both used to carry their own copy.
+- `components/player-controls.ts` holds the controls that fade while something plays, and the control styles the reel, the video, and the embed share.
+- `lib/cms.ts` has one way to fail a query, one query for published lists, one shape for video and embed rows, and one reader for joined rows.
+- The Supabase Storage address (`lib/storage.ts`), the reduced-motion check (`lib/motion.ts`), and path normalization (`lib/page-cache.ts`) each exist once instead of two to six times.
+- The project page draws its pictures with one `ShotFigure`. The plain text link is `TextLink`. Listing descriptions and the "by Rosa Chen Liang, artist and illustrator" byline each have one helper. Two identical full-screen CSS blocks are one rule.
+- Removed: a pass-through wrapper and two exports nothing outside their file used.
+
+Result: duplicated blocks went from 22 (3.0% of the code) to 11 (1.2%; the rest are SVG drawing paths and import lists), 106 fewer lines across 25 files, and knip reports nothing but `@tailwindcss/turbopack`, which `next.config.ts` loads by name. Checked: lint, tests, and the production build pass; the SEO output, full screen on iPhone and Android, in-app links, the zoom viewer, the curtain, fonts, and back and forward behave as before; and full-page screenshots of every page in both looks are pixel-identical before and after.
+
+## 2026-11-30: links inside a page navigate in-app, and swiping back no longer leaves a skeleton
+
+On an iPhone, opening a project and swiping back left the Projects page stuck on a grey skeleton until a refresh (reproduced in a screen recording).
+
+Root cause, which predates this work: a tap shows an instant preview of the next page (its cached copy or a skeleton). The preview listener ran in the capture phase on `document`, before React, and the preview replaced the page content right away. That removed the tapped link before Next.js's `<Link>` saw the tap, so Next.js never claimed it and the browser followed the link with a full page load. Every link inside a page (project cards, the project Back link) did this; only the header links, which sit outside the preview, navigated in-app.
+
+How that left a skeleton: Safari kept the page it left, frozen in the back-forward cache, with the skeleton still on screen. A swipe back thawed it exactly as it was, and since the address never changed inside it, nothing cleared the preview.
+
+Fixes, both in `components/query-provider.tsx`:
+
+- The preview listener now runs on `window` in the bubble phase, after Next.js has handled the tap, and only shows a preview when Next.js took the tap for an in-app navigation (it prevented the default). Project cards and the Back link now navigate in-app. Opening a project went from about 560 ms (a full page load) to about 350 ms on an emulated phone with throttled 4G and CPU, and more on real networks.
+- The preview also clears when the page is left (`pagehide`), when it is restored from the back-forward cache (`pageshow` with `persisted`), and on every back or forward step (`popstate`), for full page loads that still happen, such as a tab older than the latest deploy.
+
+Checked: before, a project tap was a full page load and the restored Projects page stayed on the skeleton; after, every in-page link navigates in-app, the restored page shows the list, and back, forward, and the cached preview behave as before.
+
 ## 2026-11-30: Next.js 16.4.0 to 16.4.6
 
 `npm audit` rated Next.js 16.0.0 to 16.4.4 critical. Among the advisories, several touch what this site uses: `use cache` functions (remote code execution with typed arrays, cross-user cache disclosure and poisoning with binary arguments, cache leaks across root params), Cache Components fallback shells, and the image optimizer. 16.4.6 fixes all of them, and `npm audit` now reports none. `next` and `eslint-config-next` are pinned to exactly `16.4.6`. The lockfile was written with npm 11, like the one before it, so it keeps its `libc` entries. Lint, tests, the production build, the SEO output, full screen on iPhone and Android, and the curtain all behave as before.

@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import { prefersReducedMotion } from "@/lib/motion";
 
 function applyLook(next: "cutesy" | "creepy", animate = true) {
   const root = document.documentElement;
   const current = root.dataset.look === "creepy" ? "creepy" : "cutesy";
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = prefersReducedMotion();
 
   const change = () => {
     if (next === "creepy") root.dataset.look = "creepy";

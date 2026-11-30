@@ -49,6 +49,14 @@ A first visit should feel quick on a phone, so a few things are deliberate:
 
 Full screen uses the browser's Fullscreen API where there is one. Safari on iPhone has none for ordinary elements, so a reel fills the page with an overlay instead, and a video opens in the phone's own player once its file has loaded (`components/fill-screen.ts`).
 
+## Where things live
+
+- `lib/cms.ts` reads the published rows from Supabase; `lib/storage.ts` builds the address of a stored file.
+- `lib/seo.ts` holds titles, descriptions, link previews, and JSON-LD; `lib/site.ts` holds the name, address, and role.
+- `components/query-provider.tsx` shows the instant preview of the next page; `lib/page-cache.ts` names each page's cached copy.
+- `components/fill-screen.ts` is full screen for the reel and the video player; `components/player-controls.ts` is their fading controls and shared styles.
+- `lib/motion.ts` answers whether the visitor asked for less motion.
+
 ## Run it locally
 
 ```bash

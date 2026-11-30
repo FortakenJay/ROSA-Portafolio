@@ -2,22 +2,14 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
 import { ProjectsView, type ProjectCard, type ProjectsModel } from "@/components/projects-view";
 import { Remember } from "@/components/remember";
-import { devStandIns, getProjects, getSite, type CmsProject, type SiteContent } from "@/lib/cms";
-import { projects } from "@/lib/content";
+import { devStandIns, getProjects, getSite } from "@/lib/cms";
+import { firstPlate, projects } from "@/lib/content";
 import { keyForPath } from "@/lib/page-cache";
-import { absoluteUrl, breadcrumbNode, graph, nameOf, pageMetadata, pageNode, PERSON_ID, roleInSentence, titleFor, withAlt } from "@/lib/seo";
-import { clip, listOf } from "@/lib/seo-text";
-
-function projectsDescription(site: SiteContent | null, published: CmsProject[]) {
-  const name = nameOf(site);
-  const titles = published.map((project) => project.title);
-  if (titles.length === 0) return `Projects by ${name}, ${roleInSentence()}.`;
-  return clip(`Projects by ${name}, ${roleInSentence()}: ${listOf(titles)}.`);
-}
+import { absoluteUrl, breadcrumbNode, graph, listingDescription, nameOf, pageMetadata, pageNode, PERSON_ID, titleFor, withAlt } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [site, published] = await Promise.all([getSite(), getProjects()]);
-  return pageMetadata({ site, title: titleFor("Projects", site), description: projectsDescription(site, published), path: "/projects" });
+  return pageMetadata({ site, title: titleFor("Projects", site), description: listingDescription("Projects", site, published), path: "/projects" });
 }
 
 export default async function ProjectsPage() {
@@ -30,7 +22,7 @@ export default async function ProjectsPage() {
         title: project.title,
         logline: project.logline,
         image: null,
-        frame: { motif: project.frames[0].motif, palette: project.frames[0].palette, flip: project.frames[0].flip },
+        frame: firstPlate(project),
       }))
     : fromDatabase.map((project) => ({
         slug: project.slug,
@@ -48,7 +40,7 @@ export default async function ProjectsPage() {
       type: "CollectionPage",
       path: "/projects",
       name: `Projects by ${name}`,
-      description: projectsDescription(site, fromDatabase),
+      description: listingDescription("Projects", site, fromDatabase),
       crumbs,
       extra: {
         mainEntity: {

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import type { CmsImage, SiteContent } from "@/lib/cms";
-import { clip } from "@/lib/seo-text";
+import { clip, listOf } from "@/lib/seo-text";
 import { DEFAULT_NAME, ROLE, SITE_URL } from "@/lib/site";
+import { storageUrl } from "@/lib/storage";
 
 // One page title, description, canonical address, link preview and structured data recipe for every public page.
 // Search engines read the <head>. AI assistants (ChatGPT, Claude, Perplexity, Gemini) read the same tags,
@@ -9,8 +10,6 @@ import { DEFAULT_NAME, ROLE, SITE_URL } from "@/lib/site";
 
 export const PERSON_ID = `${SITE_URL}/#person`;
 export const WEBSITE_ID = `${SITE_URL}/#website`;
-
-const storage = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/portfolio/`;
 
 type Node = Record<string, unknown>;
 
@@ -54,6 +53,17 @@ export function siteDescription(site: SiteContent | null) {
   return `The portfolio of ${nameOf(site)}, ${roleInSentence()}: selected projects, an illustration gallery, an about page, and how to get in touch for work.`;
 }
 
+// "Rosa Chen Liang, artist and illustrator": who made the work, as descriptions say it.
+export function byline(site: SiteContent | null) {
+  return `${nameOf(site)}, ${roleInSentence()}`;
+}
+
+// A listing page's description: "Projects by Rosa Chen Liang, artist and illustrator: A, B, and C."
+export function listingDescription(kind: string, site: SiteContent | null, items: Array<{ title: string }>) {
+  const lead = `${kind} by ${byline(site)}`;
+  return items.length ? clip(`${lead}: ${listOf(items.map((item) => item.title))}.`) : `${lead}.`;
+}
+
 export function aboutParagraphs(site: SiteContent | null) {
   return site?.aboutDescription ? site.aboutDescription.split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean) : [];
 }
@@ -68,8 +78,8 @@ export function personDescription(site: SiteContent | null) {
 export function imageUrl(image: CmsImage | null | undefined) {
   if (!image) return null;
   if (image.variants.embed) return image.variants.embed.poster;
-  if (image.variants.video) return image.variants.poster ? `${storage}${image.variants.poster}` : null;
-  return image.variants.lightbox ? `${storage}${image.variants.lightbox}` : null;
+  if (image.variants.video) return image.variants.poster ? storageUrl(image.variants.poster) : null;
+  return image.variants.lightbox ? storageUrl(image.variants.lightbox) : null;
 }
 
 // Every picture gets alt text. The editor's alt text wins, then the caption, then the title of the work.

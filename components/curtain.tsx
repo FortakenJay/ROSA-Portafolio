@@ -2,6 +2,7 @@
 
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { prefersReducedMotion } from "@/lib/motion";
 
 const roses = [
   { x: 2, y: 2, size: 108, tilt: -8 },
@@ -100,8 +101,7 @@ export function Curtain({ name }: { name: string }) {
       return;
     }
     if (!visible) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) return;
+    if (prefersReducedMotion()) return;
     const html = document.documentElement;
     const body = document.body;
     const scrollY = window.scrollY;
@@ -141,8 +141,7 @@ export function Curtain({ name }: { name: string }) {
     if (curtainAlreadySeen() || !visible) return;
     const node = root.current;
     const scope = scene.current;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!node || !scope || reduce) return;
+    if (!node || !scope || prefersReducedMotion()) return;
 
     const context = gsap.context(() => {
       gsap

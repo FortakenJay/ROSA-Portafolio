@@ -6,7 +6,7 @@ import { Remember } from "@/components/remember";
 import { devStandIns, getProject, getProjects, getSite, type CmsProject, type SiteContent } from "@/lib/cms";
 import { projects } from "@/lib/content";
 import { keyForPath } from "@/lib/page-cache";
-import { absoluteUrl, breadcrumbNode, graph, imageObject, imageUrl, nameOf, pageMetadata, pageNode, PERSON_ID, roleInSentence, titleFor, WEBSITE_ID, withAlt } from "@/lib/seo";
+import { absoluteUrl, breadcrumbNode, byline, graph, imageObject, imageUrl, nameOf, pageMetadata, pageNode, PERSON_ID, titleFor, WEBSITE_ID, withAlt } from "@/lib/seo";
 import { clip } from "@/lib/seo-text";
 import type { Shot } from "@/lib/shots";
 
@@ -20,10 +20,10 @@ export async function generateStaticParams() {
 }
 
 function projectDescription(site: SiteContent | null, title: string, subheading: string) {
-  const byline = `A project by ${nameOf(site)}, ${roleInSentence()}.`;
+  const by = `A project by ${byline(site)}.`;
   const lead = subheading.trim();
-  if (!lead) return clip(`${title}. ${byline}`);
-  return clip(`${/[.!?…]$/.test(lead) ? lead : `${lead}.`} ${byline}`);
+  if (!lead) return clip(`${title}. ${by}`);
+  return clip(`${/[.!?…]$/.test(lead) ? lead : `${lead}.`} ${by}`);
 }
 
 // The picture a link preview and search result should show: the cover, then the first picture.
