@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import { HomeView, type HomeModel } from "@/components/home-view";
 import { Remember } from "@/components/remember";
 import { devStandIns, getSite } from "@/lib/cms";
 import { projects } from "@/lib/content";
 import { keyForPath } from "@/lib/page-cache";
+import { pageMetadata, siteDescription, stillOf } from "@/lib/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSite();
+  return pageMetadata({ site, path: "/", description: siteDescription(site), still: stillOf(site?.homeImage) });
+}
 
 export default async function Home() {
   const site = await getSite();
