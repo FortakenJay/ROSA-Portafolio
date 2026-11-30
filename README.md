@@ -12,6 +12,23 @@ The pages are cached. A save in the editor asks this site to drop the matching c
 
 Petrona and Yeseva One ship with the app, so a production build never waits on Google Fonts.
 
+## Found by search engines and AI assistants
+
+Every public page sends a title, a description, a canonical address, an Open Graph and Twitter preview, and JSON-LD structured data. The rules for all of it live in `lib/seo.ts`; the name, address, and one-line role ("Artist and illustrator") live in `lib/site.ts`.
+
+- **Description.** The site description saved in the editor wins. Without one, a written fallback names Rosa, the role, and what is on the site. About uses the first About paragraph. Projects and Illustration list the published titles. A project page uses its subheading.
+- **Structured data.** Every page carries a `Person` (name, role, portrait, email, and the saved social links as `sameAs`) and a `WebSite`. About is a `ProfilePage`, Projects a `CollectionPage` with an `ItemList`, each project a `CreativeWork` with its pictures and captions, and Illustration an `ImageGallery` of `VisualArtwork`. Each page also has a `BreadcrumbList`.
+- **Alt text.** A picture without saved alt text falls back to its caption, then to the title of the work.
+- **`/robots.txt`** lets search engines and AI crawlers (GPTBot, OAI-SearchBot, ClaudeBot, Claude-SearchBot, PerplexityBot, Google-Extended, Applebot-Extended, CCBot, and others) read every public page. Only `/api/` is closed. The pictures are served from Supabase Storage, so this file does not decide who may fetch the image files.
+- **`/sitemap.xml`** lists every page with the pictures on it, for Google Images and Bing.
+- **`/llms.txt`** is a plain-text summary for AI assistants: who Rosa is, every page, every project and illustration, the About text, and how to get in touch.
+
+All of it reads the same published rows as the pages, so a save in the editor updates the tags, the structured data, the sitemap, and `/llms.txt` together.
+
+Optional verification for Google Search Console and Bing Webmaster Tools: set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` in the Vercel project, then submit `https://rosachenliang.com/sitemap.xml` in both.
+
+The words do the most work. A full site description, a few About paragraphs that say what Rosa makes and for whom, a subheading on every project, and alt text on every picture are what search engines and AI assistants quote.
+
 ## Run it locally
 
 ```bash
