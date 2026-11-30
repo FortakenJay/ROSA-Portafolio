@@ -7,9 +7,12 @@ What changed on the public site, why, and what is still open. Newest first.
 - **Words in the editor.** The site description is empty, so pages fall back to a written description. A real description, a few About paragraphs about what Rosa makes and for whom, a subheading on every project, and alt text on every picture would do more for search and AI answers than any code here.
 - **Search Console and Bing Webmaster Tools.** Verify the site (`GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` in Vercel) and submit `https://rosachenliang.com/sitemap.xml` in both. Bing also feeds ChatGPT and Copilot search.
 - **Picture caching.** Pictures come from Supabase Storage with whatever cache lifetime the editor set on upload; the default is one hour. If a stored file never changes under the same path, uploading with a one-year `cacheControl` lets returning visitors skip re-downloading. That change belongs in the editor repository.
-- **Next.js upgrade.** `next build` warns that Next.js 16.4.0 has a known security advisory. Upgrade in its own change.
 - **The curtain.** It still takes about two seconds on each new tab. That is the design, not a loading problem.
 - **Framework JavaScript.** Lighthouse reports about 28 KB unused and 13 KB of old-browser polyfills, all inside Next.js's own bundle. The app cannot trim them.
+
+## 2026-11-30: Next.js 16.4.0 to 16.4.6
+
+`npm audit` rated Next.js 16.0.0 to 16.4.4 critical. Among the advisories, several touch what this site uses: `use cache` functions (remote code execution with typed arrays, cross-user cache disclosure and poisoning with binary arguments, cache leaks across root params), Cache Components fallback shells, and the image optimizer. 16.4.6 fixes all of them, and `npm audit` now reports none. `next` and `eslint-config-next` are pinned to exactly `16.4.6`. The lockfile was written with npm 11, like the one before it, so it keeps its `libc` entries. Lint, tests, the production build, the SEO output, full screen on iPhone and Android, and the curtain all behave as before.
 
 ## 2026-11-30: follow-up to #4, Sourcery's review
 
