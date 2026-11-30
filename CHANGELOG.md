@@ -10,6 +10,14 @@ What changed on the public site, why, and what is still open. Newest first.
 - **The curtain.** It still takes about two seconds on each new tab. That is the design, not a loading problem.
 - **Framework JavaScript.** Lighthouse reports about 28 KB unused and 13 KB of old-browser polyfills, all inside Next.js's own bundle. The app cannot trim them.
 
+## 2026-11-30: swiping back no longer leaves a loading skeleton
+
+On an iPhone, opening a project and swiping back could leave the Projects page stuck on a grey skeleton until a refresh.
+
+Why: a tap shows an instant preview of the next page (its cached copy, or a skeleton) and clears it when the address changes. When the in-app fetch for that page fails, which happens when the open tab is older than the latest deploy or the connection drops, Next.js falls back to a full page load. Safari then freezes the old page in its back-forward cache with the skeleton still on screen. A swipe back thaws that frozen page exactly as it was. The address never changed inside it, so nothing cleared the preview.
+
+Fix: `components/query-provider.tsx` clears the preview when the page is left (`pagehide`), when it is restored from the back-forward cache (`pageshow` with `persisted`), and on every back or forward step (`popstate`). Checked by putting the Projects page in that frozen state: before the fix it stayed on the skeleton, and after it the list comes back. Ordinary back, forward, and the instant preview behave as before.
+
 ## 2026-11-30: Next.js 16.4.0 to 16.4.6
 
 `npm audit` rated Next.js 16.0.0 to 16.4.4 critical. Among the advisories, several touch what this site uses: `use cache` functions (remote code execution with typed arrays, cross-user cache disclosure and poisoning with binary arguments, cache leaks across root params), Cache Components fallback shells, and the image optimizer. 16.4.6 fixes all of them, and `npm audit` now reports none. `next` and `eslint-config-next` are pinned to exactly `16.4.6`. The lockfile was written with npm 11, like the one before it, so it keeps its `libc` entries. Lint, tests, the production build, the SEO output, full screen on iPhone and Android, and the curtain all behave as before.

@@ -44,6 +44,26 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     setPreview(null);
   }
 
+  // A preview is cleared when the address changes, but not every way of leaving and coming back changes it.
+  // When a tap ends in a full page load (the in-app fetch failed, or the tab is older than the deploy), Safari
+  // and Chrome freeze this page in the back-forward cache with the preview still showing. Swiping back thaws
+  // it exactly as it was, so the skeleton would stay until a refresh. Clear the preview when the page is left,
+  // when it is restored from that cache, and on every back or forward step.
+  useEffect(() => {
+    const clear = () => setPreview(null);
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) clear();
+    };
+    window.addEventListener("pagehide", clear);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("popstate", clear);
+    return () => {
+      window.removeEventListener("pagehide", clear);
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("popstate", clear);
+    };
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <ClickCatcher queryClient={queryClient} setPreview={setPreview}>
