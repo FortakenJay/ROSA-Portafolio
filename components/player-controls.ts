@@ -1,30 +1,45 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { lockPage, releasePlate } from "@/components/fill-screen";
 
-// What the reel and the video player share: controls that fade while something plays, the browser's full-screen
-// state, and the page-filling overlay used where the Fullscreen API is missing (iPhone).
+// What the reel, the video player and the embed share: the look of their controls, and controls that fade while
+// something plays. Full screen lives in components/fill-screen.ts.
+
+// Every control: a round or square button over the picture that fades in and out.
+export const controlLook =
+  "player-control absolute z-10 grid place-items-center transition-opacity duration-500 motion-reduce:transition-none";
+
+// The play disc in the middle of the picture.
+export const playDisc = "player-play top-1/2 left-1/2 size-16 -translate-x-1/2 -translate-y-1/2 rounded-full";
+
+export function shownWhen(visible: boolean) {
+  return visible ? "opacity-100" : "pointer-events-none opacity-0";
+}
 
 const FADE_AFTER_MS = 1600;
 
-// Controls are lit on activity and fade out FADE_AFTER_MS later while playing. `held` keeps them lit (keyboard focus).
+function stopFade(idle: RefObject<number | null>) {
+  if (idle.current === null) return;
+  window.clearTimeout(idle.current);
+  idle.current = null;
+}
+
+function startFade(idle: RefObject<number | null>, playing: RefObject<boolean>, setLit: (lit: boolean) => void) {
+  stopFade(idle);
+  idle.current = window.setTimeout(() => {
+    idle.current = null;
+    if (playing.current) setLit(false);
+  }, FADE_AFTER_MS);
+}
+
+// Controls are lit on activity and fade out a moment later while something plays.
+// `held` keeps them lit after activity (keyboard focus); starting to play still fades them.
 export function useFadingControls(playing: boolean, held?: RefObject<boolean>) {
   const idle = useRef<number | null>(null);
   const playingRef = useRef(playing);
   const [lit, setLit] = useState(true);
 
-  function clearIdle() {
-    if (idle.current === null) return;
-    window.clearTimeout(idle.current);
-    idle.current = null;
-  }
-
   function fadeLater() {
-    clearIdle();
-    if (held?.current || !playingRef.current) return;
-    idle.current = window.setTimeout(() => {
-      idle.current = null;
-      setLit(!playingRef.current);
-    }, FADE_AFTER_MS);
+    stopFade(idle);
+    if (!held?.current && playingRef.current) startFade(idle, playingRef, setLit);
   }
 
   function showControls() {
@@ -32,60 +47,19 @@ export function useFadingControls(playing: boolean, held?: RefObject<boolean>) {
     fadeLater();
   }
 
-  // Starting to play fades the controls after a moment; stopping keeps them as they are.
+  // Keep the controls lit. `stopped` marks playback as over before the player reports it, as on a pause.
+  function keepLit(stopped = false) {
+    if (stopped) playingRef.current = false;
+    setLit(true);
+    stopFade(idle);
+  }
+
   useEffect(() => {
     playingRef.current = playing;
-    if (idle.current !== null) {
-      window.clearTimeout(idle.current);
-      idle.current = null;
-    }
     if (!playing) return;
-    idle.current = window.setTimeout(() => {
-      idle.current = null;
-      if (playingRef.current) setLit(false);
-    }, FADE_AFTER_MS);
-    return () => {
-      if (idle.current === null) return;
-      window.clearTimeout(idle.current);
-      idle.current = null;
-    };
+    startFade(idle, playingRef, setLit);
+    return () => stopFade(idle);
   }, [playing]);
 
-  return { lit, setLit, playingRef, clearIdle, fadeLater, showControls };
-}
-
-// Whether `target` is the browser's full-screen element. On leaving full screen its plate rejoins the scroll animation.
-export function useFullscreenFlag(target: RefObject<HTMLElement | null>) {
-  const [full, setFull] = useState(false);
-  useEffect(() => {
-    function onChange() {
-      const node = target.current;
-      const active = document.fullscreenElement === node;
-      setFull(active);
-      if (!active && node) releasePlate(node);
-    }
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, [target]);
-  return [full, setFull] as const;
-}
-
-// The page-filling overlay: while open, the page behind is locked and Escape closes it.
-export function usePageFill(target: RefObject<HTMLElement | null>) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const unlock = lockPage();
-    function onKey(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      if (target.current) releasePlate(target.current);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => {
-      unlock();
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open, target]);
-  return [open, setOpen] as const;
+  return { lit, showControls, fadeLater, keepLit };
 }

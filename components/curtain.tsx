@@ -101,8 +101,7 @@ export function Curtain({ name }: { name: string }) {
       return;
     }
     if (!visible) return;
-    const reduce = prefersReducedMotion();
-    if (reduce) return;
+    if (prefersReducedMotion()) return;
     const html = document.documentElement;
     const body = document.body;
     const scrollY = window.scrollY;
@@ -142,8 +141,7 @@ export function Curtain({ name }: { name: string }) {
     if (curtainAlreadySeen() || !visible) return;
     const node = root.current;
     const scope = scene.current;
-    const reduce = prefersReducedMotion();
-    if (!node || !scope || reduce) return;
+    if (!node || !scope || prefersReducedMotion()) return;
 
     const context = gsap.context(() => {
       gsap

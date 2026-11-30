@@ -15,8 +15,7 @@ export function ScrollFlow({ children }: { children: React.ReactNode }) {
 
   useGSAP(
     (_context, contextSafe) => {
-      const reduce = prefersReducedMotion();
-      if (reduce || !contextSafe) return;
+      if (prefersReducedMotion() || !contextSafe) return;
 
       const start = contextSafe(() => {
         gsap.utils.toArray<HTMLElement>("[data-flow='copy']").forEach((element) => {

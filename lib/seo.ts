@@ -53,10 +53,15 @@ export function siteDescription(site: SiteContent | null) {
   return `The portfolio of ${nameOf(site)}, ${roleInSentence()}: selected projects, an illustration gallery, an about page, and how to get in touch for work.`;
 }
 
+// "Rosa Chen Liang, artist and illustrator": who made the work, as descriptions say it.
+export function byline(site: SiteContent | null) {
+  return `${nameOf(site)}, ${roleInSentence()}`;
+}
+
 // A listing page's description: "Projects by Rosa Chen Liang, artist and illustrator: A, B, and C."
-export function listingDescription(kind: string, site: SiteContent | null, titles: string[]) {
-  const lead = `${kind} by ${nameOf(site)}, ${roleInSentence()}`;
-  return titles.length ? clip(`${lead}: ${listOf(titles)}.`) : `${lead}.`;
+export function listingDescription(kind: string, site: SiteContent | null, items: Array<{ title: string }>) {
+  const lead = `${kind} by ${byline(site)}`;
+  return items.length ? clip(`${lead}: ${listOf(items.map((item) => item.title))}.`) : `${lead}.`;
 }
 
 export function aboutParagraphs(site: SiteContent | null) {

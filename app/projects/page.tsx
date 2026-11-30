@@ -2,18 +2,14 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
 import { ProjectsView, type ProjectCard, type ProjectsModel } from "@/components/projects-view";
 import { Remember } from "@/components/remember";
-import { devStandIns, getProjects, getSite, type CmsProject, type SiteContent } from "@/lib/cms";
+import { devStandIns, getProjects, getSite } from "@/lib/cms";
 import { firstPlate, projects } from "@/lib/content";
 import { keyForPath } from "@/lib/page-cache";
 import { absoluteUrl, breadcrumbNode, graph, listingDescription, nameOf, pageMetadata, pageNode, PERSON_ID, titleFor, withAlt } from "@/lib/seo";
 
-function projectsDescription(site: SiteContent | null, published: CmsProject[]) {
-  return listingDescription("Projects", site, published.map((project) => project.title));
-}
-
 export async function generateMetadata(): Promise<Metadata> {
   const [site, published] = await Promise.all([getSite(), getProjects()]);
-  return pageMetadata({ site, title: titleFor("Projects", site), description: projectsDescription(site, published), path: "/projects" });
+  return pageMetadata({ site, title: titleFor("Projects", site), description: listingDescription("Projects", site, published), path: "/projects" });
 }
 
 export default async function ProjectsPage() {
@@ -44,7 +40,7 @@ export default async function ProjectsPage() {
       type: "CollectionPage",
       path: "/projects",
       name: `Projects by ${name}`,
-      description: projectsDescription(site, fromDatabase),
+      description: listingDescription("Projects", site, fromDatabase),
       crumbs,
       extra: {
         mainEntity: {

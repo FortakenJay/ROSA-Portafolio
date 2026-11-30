@@ -3,9 +3,9 @@
 import { ArrowsInIcon, ArrowsOutIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArtworkImage } from "@/components/artwork-image";
-import { canRequestFullscreen, holdPlate, releasePlate } from "@/components/fill-screen";
+import { useFillScreen } from "@/components/fill-screen";
 import { Plate } from "@/components/plate";
-import { useFadingControls, useFullscreenFlag, usePageFill } from "@/components/player-controls";
+import { controlLook, playDisc, shownWhen, useFadingControls } from "@/components/player-controls";
 import type { Shot } from "@/lib/shots";
 import { prefersReducedMotion } from "@/lib/motion";
 
@@ -14,11 +14,8 @@ function useReelChrome(playing: boolean) {
   // Keyboard focus keeps the controls lit; a pointer press that focuses them does not.
   const held = useRef(false);
   const fromPointer = useRef(false);
-  // A second tap while the browser is still answering the first request is ignored.
-  const requesting = useRef(false);
-  const { lit, setLit, clearIdle, fadeLater, showControls } = useFadingControls(playing, held);
-  const [full] = useFullscreenFlag(stage);
-  const [open, setOpen] = usePageFill(stage);
+  const { lit, showControls, fadeLater, keepLit } = useFadingControls(playing, held);
+  const { full, open, toggle } = useFillScreen(stage, showControls);
 
   function holdControls() {
     if (fromPointer.current) {
@@ -27,8 +24,7 @@ function useReelChrome(playing: boolean) {
       return;
     }
     held.current = true;
-    setLit(true);
-    clearIdle();
+    keepLit();
   }
 
   function notePointer() {
@@ -40,43 +36,7 @@ function useReelChrome(playing: boolean) {
     fadeLater();
   }
 
-  async function toggleFull() {
-    const node = stage.current;
-    if (!node || requesting.current) return;
-    if (document.fullscreenElement || open) {
-      setOpen(false);
-      if (document.fullscreenElement) {
-        try {
-          await document.exitFullscreen();
-        } catch {
-          releasePlate(node);
-        }
-      } else {
-        releasePlate(node);
-      }
-      return;
-    }
-    holdPlate(node);
-    // On iPhone there is no Fullscreen API for a <div>: fill the page instead, with the plate held still.
-    function fillPage() {
-      setOpen(true);
-      showControls();
-    }
-    if (!canRequestFullscreen(node)) {
-      fillPage();
-      return;
-    }
-    requesting.current = true;
-    try {
-      await node.requestFullscreen();
-    } catch {
-      if (document.fullscreenElement !== node) fillPage();
-    } finally {
-      requesting.current = false;
-    }
-  }
-
-  return { stage, full, open, lit, showControls, holdControls, notePointer, releaseControls, toggleFull };
+  return { stage, full, open, lit, showControls, holdControls, notePointer, releaseControls, toggleFull: () => void toggle() };
 }
 
 export function Reel({ frames, priority = false }: { frames: Shot[]; priority?: boolean }) {
@@ -88,8 +48,7 @@ export function Reel({ frames, priority = false }: { frames: Shot[]; priority?: 
 
   useEffect(() => {
     if (!playing) return;
-    const reduce = prefersReducedMotion();
-    if (reduce) return;
+    if (prefersReducedMotion()) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % frames.length);
     }, 1600);
@@ -97,8 +56,7 @@ export function Reel({ frames, priority = false }: { frames: Shot[]; priority?: 
   }, [playing, frames.length]);
 
   function onPlay() {
-    const reduce = prefersReducedMotion();
-    if (reduce) {
+    if (prefersReducedMotion()) {
       setIndex((current) => (current + 1) % frames.length);
       return;
     }
@@ -180,7 +138,7 @@ function ReelStage({
             onBlur={onBlur}
             aria-pressed={playing}
             aria-label={playing ? "Pause reel" : "Play reel"}
-            className={`player-control player-play absolute top-1/2 left-1/2 z-10 grid size-16 -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full transition-opacity duration-500 motion-reduce:transition-none ${lit ? "opacity-100" : "pointer-events-none opacity-0"}`}
+            className={`${controlLook} ${playDisc} cursor-pointer ${shownWhen(lit)}`}
           >
             {playing ? <PauseIcon weight="light" size={28} aria-hidden="true" /> : <PlayIcon weight="light" size={28} aria-hidden="true" />}
           </button>
@@ -192,7 +150,7 @@ function ReelStage({
           aria-label={expanded ? "Exit full screen" : "Full screen"}
           onFocus={onFocus}
           onBlur={onBlur}
-          className={`player-control absolute right-3 bottom-3 z-10 grid size-11 cursor-pointer place-items-center transition-opacity duration-500 motion-reduce:transition-none ${lit ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          className={`${controlLook} right-3 bottom-3 size-11 cursor-pointer ${shownWhen(lit)}`}
         >
           {expanded ? <ArrowsInIcon weight="light" size={22} aria-hidden="true" /> : <ArrowsOutIcon weight="light" size={22} aria-hidden="true" />}
         </button>}
