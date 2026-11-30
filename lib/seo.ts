@@ -8,6 +8,21 @@ const STORAGE = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}/storage/v1/object
 
 export type Still = { url: string; width?: number; height?: number; alt: string };
 
+/** The generated site card (app/opengraph-image.tsx), used when a page has no picture of its own. */
+export function siteCard(site: SiteContent | null): Still {
+  return { url: absolute("/opengraph-image"), width: 1200, height: 630, alt: siteName(site) };
+}
+
+/** Reads one CMS list, and gives back the empty value if it fails, so one bad read cannot take a whole file down. */
+export async function readOr<T>(read: Promise<T>, empty: T): Promise<T> {
+  try {
+    return await read;
+  } catch (error) {
+    console.error(error);
+    return empty;
+  }
+}
+
 export function siteName(site: SiteContent | null) {
   return site?.name?.trim() || DEFAULT_NAME;
 }
@@ -84,7 +99,8 @@ export function pageMetadata({
   const name = siteName(site);
   const fullTitle = title ? `${title}, ${name}` : name;
   const text = clip(description || "") || siteDescription(site);
-  const images = still ? [{ url: still.url, width: still.width, height: still.height, alt: still.alt || fullTitle }] : undefined;
+  const card = still ?? siteCard(site);
+  const images = [{ url: card.url, width: card.width, height: card.height, alt: card.alt || fullTitle }];
   return {
     ...(title ? { title } : {}),
     description: text,
@@ -96,13 +112,13 @@ export function pageMetadata({
       url: path,
       title: fullTitle,
       description: text,
-      ...(images ? { images } : {}),
+      images,
     },
     twitter: {
       card: "summary_large_image",
       title: fullTitle,
       description: text,
-      ...(images ? { images } : {}),
+      images,
     },
   };
 }

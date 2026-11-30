@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getIllustrations, getProjects, getSite, type CmsImage } from "@/lib/cms";
-import { absolute, stillsOf } from "@/lib/seo";
+import { absolute, readOr, stillsOf } from "@/lib/seo";
 
 function pictures(images: Array<CmsImage | null | undefined>) {
   return [...new Set(stillsOf(images).map((still) => still.url))];
@@ -11,7 +11,11 @@ function entry(path: string, priority: number, images: string[] = []): MetadataR
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [site, projects, illustrations] = await Promise.all([getSite(), getProjects(), getIllustrations()]);
+  const [site, projects, illustrations] = await Promise.all([
+    readOr(getSite(), null),
+    readOr(getProjects(), []),
+    readOr(getIllustrations(), []),
+  ]);
   return [
     entry("/", 1, pictures([site?.homeImage])),
     entry("/projects", 0.9, pictures(projects.map((project) => project.cover ?? project.images[0]?.image))),

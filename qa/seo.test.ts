@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CmsImage, CmsProject, SiteContent } from "../lib/cms.ts";
+import robots from "../app/robots.ts";
 import { ANSWER_CRAWLERS, TRAINING_CRAWLERS } from "../lib/crawlers.ts";
 import { llmsText } from "../lib/llms.ts";
 import { clip, pageMetadata, siteDescription, stillOf } from "../lib/seo.ts";
@@ -61,7 +62,12 @@ test("a page's share card carries its own title, description, and canonical addr
   const og = meta.openGraph as Record<string, unknown>;
   assert.equal(og.title, "About, Rosa Chen Liang");
   assert.equal(og.url, "/about");
-  assert.equal("images" in og, false, "no picture means the site's share image is used");
+  const card = [{ url: "https://rosachenliang.com/opengraph-image", width: 1200, height: 630, alt: "Rosa Chen Liang" }];
+  assert.deepEqual(og.images, card, "no picture of its own means the generated site card is used");
+  assert.deepEqual((meta.twitter as Record<string, unknown>).images, card);
+
+  const withStill = pageMetadata({ site, title: "Hare", path: "/projects/hare", still: { url: "https://i.ytimg.com/vi/x/maxresdefault.jpg", alt: "Hare" } });
+  assert.deepEqual((withStill.openGraph as { images: Array<{ url: string }> }).images.map((image) => image.url), ["https://i.ytimg.com/vi/x/maxresdefault.jpg"]);
 });
 
 test("structured data names Rosa, links only real profiles, and cannot close its script tag", () => {
@@ -69,8 +75,10 @@ test("structured data names Rosa, links only real profiles, and cannot close its
   const person = graph["@graph"].find((node) => node["@type"] === "Person");
   assert.equal(person?.name, "Rosa Chen Liang");
   assert.deepEqual(person?.sameAs, ["https://instagram.com/rosa"]);
-  const text = jsonLdText({ name: "</script><script>alert(1)</script>" });
-  assert.equal(text.includes("</script>"), false);
+  const hostile = { name: "</script><script>alert(1)</script>", nested: { note: "a < b" } };
+  const text = jsonLdText(hostile);
+  assert.equal(text.includes("<"), false, "no raw < can close the script tag");
+  assert.deepEqual(JSON.parse(text), hostile, "the data itself survives the escaping");
 });
 
 test("llms.txt lists the pages, each published project, and how to get in touch", () => {
@@ -80,10 +88,29 @@ test("llms.txt lists the pages, each published project, and how to get in touch"
   assert.match(text, /- \[The Rabbit & The Hare\]\(https:\/\/rosachenliang\.com\/projects\/the-rabbit-the-hare\): A short about patience\./);
   assert.match(text, /- Email: rosa@example\.com/);
   assert.equal(text.includes("javascript:"), false);
+  const blank = [{ slug: "blank", title: "Blank", subheading: null, images: [], sections: [], cover: null }] as unknown as CmsProject[];
+  const pieces = [{ title: "Tea Time", caption: null, pictures: [{ image: picture({ lightbox: "v/2/lightbox.webp" }), caption: "" }] }] as unknown as Parameters<typeof llmsText>[2];
+  const sparse = llmsText(site, blank, pieces);
+  assert.match(sparse, /- \[Blank\]\(https:\/\/rosachenliang\.com\/projects\/blank\)\n/);
+  assert.match(sparse, /- Tea Time\n/);
   assert.match(text, /small creatures\.\n\nShe lives by the sea\./);
 });
 
-test("no crawler is both blocked for training and allowed for answers", () => {
+test("robots.txt blocks training crawlers, allows answer crawlers, and names the sitemap", () => {
+  const output = robots();
+  const rules = Array.isArray(output.rules) ? output.rules : [output.rules];
+  const ruleFor = (agent: string) =>
+    rules.find((rule) => (Array.isArray(rule.userAgent) ? rule.userAgent : [rule.userAgent]).includes(agent));
+  for (const agent of TRAINING_CRAWLERS) {
+    assert.equal(ruleFor(agent)?.disallow, "/", `${agent} is kept out`);
+    assert.equal(ruleFor(agent)?.allow, undefined, `${agent} is not let back in`);
+  }
+  for (const agent of ANSWER_CRAWLERS) {
+    assert.equal(ruleFor(agent)?.allow, "/", `${agent} may read the site`);
+    assert.notEqual(ruleFor(agent)?.disallow, "/", `${agent} is not shut out`);
+  }
+  assert.equal(ruleFor("*")?.allow, "/");
+  assert.equal(output.sitemap, "https://rosachenliang.com/sitemap.xml");
   const blocked = new Set(TRAINING_CRAWLERS.map((name) => name.toLowerCase()));
-  for (const name of ANSWER_CRAWLERS) assert.equal(blocked.has(name.toLowerCase()), false, name);
+  for (const name of ANSWER_CRAWLERS) assert.equal(blocked.has(name.toLowerCase()), false, `${name} is in both lists`);
 });

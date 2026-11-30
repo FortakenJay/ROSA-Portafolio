@@ -8,7 +8,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { JsonLd } from "@/components/json-ld";
 import { getSite } from "@/lib/cms";
-import { SITE_URL, siteDescription, siteName, stillOf } from "@/lib/seo";
+import { SITE_URL, siteCard, siteDescription, siteName, stillOf } from "@/lib/seo";
 import { siteGraph } from "@/lib/structured-data";
 import "./globals.css";
 
@@ -77,8 +77,8 @@ export async function generateMetadata(): Promise<Metadata> {
       follow: true,
       googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
     },
-    openGraph: { type: "website", siteName: name, locale: "en_US", title: name, description },
-    twitter: { card: "summary_large_image", title: name, description },
+    openGraph: { type: "website", siteName: name, locale: "en_US", title: name, description, images: [siteCard(site)] },
+    twitter: { card: "summary_large_image", title: name, description, images: [siteCard(site)] },
   };
 }
 

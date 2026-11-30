@@ -1,8 +1,8 @@
 import type { CmsIllustration, CmsProject, SiteContent } from "@/lib/cms";
 import { absolute, clip, siteDescription, siteName } from "./seo.ts";
 
-function line(text: string) {
-  return text.replace(/\s+/g, " ").trim();
+function line(text: string | null | undefined) {
+  return (text ?? "").replace(/\s+/g, " ").trim();
 }
 
 /**

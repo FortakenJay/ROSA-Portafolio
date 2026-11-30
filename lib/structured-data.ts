@@ -18,7 +18,7 @@ export function siteGraph(site: SiteContent | null, portrait: Still | null): Thi
         name,
         url: SITE_URL,
         description: siteDescription(site),
-        ...(portrait ? { image: portrait.url } : {}),
+        ...(portrait ? { image: imageObject(portrait, name) } : {}),
         ...(sameAs.length ? { sameAs } : {}),
       },
       {
