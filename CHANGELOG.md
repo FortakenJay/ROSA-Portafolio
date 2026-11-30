@@ -10,6 +10,19 @@ What changed on the public site, why, and what is still open. Newest first.
 - **The curtain.** It still takes about two seconds on each new tab. That is the design, not a loading problem.
 - **Framework JavaScript.** Lighthouse reports about 28 KB unused and 13 KB of old-browser polyfills, all inside Next.js's own bundle. The app cannot trim them.
 
+## 2026-11-30: refactor, no visible change
+
+Dead code and repeated logic, found with knip (unused files, exports, dependencies) and jscpd (copy-paste), then reviewed from four angles (reuse, simplification, efficiency, and whether each fix sits at the right depth) before the second pass.
+
+- Full screen lives in one place. `components/fill-screen.ts` has `useFillScreen`, which covers the browser's Fullscreen API, the iPhone's own video player, and the page-filling overlay for the reel and the video player alike. Both used to carry their own copy.
+- `components/player-controls.ts` holds the controls that fade while something plays, and the control styles the reel, the video, and the embed share.
+- `lib/cms.ts` has one way to fail a query, one query for published lists, one shape for video and embed rows, and one reader for joined rows.
+- The Supabase Storage address (`lib/storage.ts`), the reduced-motion check (`lib/motion.ts`), and path normalization (`lib/page-cache.ts`) each exist once instead of two to six times.
+- The project page draws its pictures with one `ShotFigure`. The plain text link is `TextLink`. Listing descriptions and the "by Rosa Chen Liang, artist and illustrator" byline each have one helper. Two identical full-screen CSS blocks are one rule.
+- Removed: a pass-through wrapper and two exports nothing outside their file used.
+
+Result: duplicated blocks went from 22 (3.0% of the code) to 11 (1.2%; the rest are SVG drawing paths and import lists), 106 fewer lines across 25 files, and knip reports nothing but `@tailwindcss/turbopack`, which `next.config.ts` loads by name. Checked: lint, tests, and the production build pass; the SEO output, full screen on iPhone and Android, in-app links, the zoom viewer, the curtain, fonts, and back and forward behave as before; and full-page screenshots of every page in both looks are pixel-identical before and after.
+
 ## 2026-11-30: links inside a page navigate in-app, and swiping back no longer leaves a skeleton
 
 On an iPhone, opening a project and swiping back left the Projects page stuck on a grey skeleton until a refresh (reproduced in a screen recording).
