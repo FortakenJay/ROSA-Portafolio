@@ -83,8 +83,12 @@ function ClickCatcher({
   setPreview: (preview: PagePreview | null) => void;
 }) {
   useEffect(() => {
+    // This runs on window, after React and Next.js have handled the tap. Showing the preview any earlier swaps out
+    // the page, and the tapped link with it, before Next.js's <Link> sees the tap; the browser then follows the
+    // link with a full page load instead of an in-app navigation. A preview is only shown for a tap that Next.js
+    // took for an in-app navigation, which it marks by preventing the browser's default.
     function onClick(event: MouseEvent) {
-      if (event.defaultPrevented || event.button !== 0) return;
+      if (!event.defaultPrevented || event.button !== 0) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = (event.target as Element | null)?.closest?.("a");
       if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
@@ -104,8 +108,8 @@ function ClickCatcher({
       setPreview({ pathname: nextPath, data: queryClient.getQueryData([...key]) ?? null });
       window.scrollTo(0, 0);
     }
-    document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
+    window.addEventListener("click", onClick);
+    return () => window.removeEventListener("click", onClick);
   }, [queryClient, setPreview]);
   return children;
 }

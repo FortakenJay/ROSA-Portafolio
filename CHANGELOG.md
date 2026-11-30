@@ -10,13 +10,20 @@ What changed on the public site, why, and what is still open. Newest first.
 - **The curtain.** It still takes about two seconds on each new tab. That is the design, not a loading problem.
 - **Framework JavaScript.** Lighthouse reports about 28 KB unused and 13 KB of old-browser polyfills, all inside Next.js's own bundle. The app cannot trim them.
 
-## 2026-11-30: swiping back no longer leaves a loading skeleton
+## 2026-11-30: links inside a page navigate in-app, and swiping back no longer leaves a skeleton
 
-On an iPhone, opening a project and swiping back could leave the Projects page stuck on a grey skeleton until a refresh.
+On an iPhone, opening a project and swiping back left the Projects page stuck on a grey skeleton until a refresh (reproduced in a screen recording).
 
-Why: a tap shows an instant preview of the next page (its cached copy, or a skeleton) and clears it when the address changes. When the in-app fetch for that page fails, which happens when the open tab is older than the latest deploy or the connection drops, Next.js falls back to a full page load. Safari then freezes the old page in its back-forward cache with the skeleton still on screen. A swipe back thaws that frozen page exactly as it was. The address never changed inside it, so nothing cleared the preview.
+Root cause, which predates this work: a tap shows an instant preview of the next page (its cached copy or a skeleton). The preview listener ran in the capture phase on `document`, before React, and the preview replaced the page content right away. That removed the tapped link before Next.js's `<Link>` saw the tap, so Next.js never claimed it and the browser followed the link with a full page load. Every link inside a page (project cards, the project Back link) did this; only the header links, which sit outside the preview, navigated in-app.
 
-Fix: `components/query-provider.tsx` clears the preview when the page is left (`pagehide`), when it is restored from the back-forward cache (`pageshow` with `persisted`), and on every back or forward step (`popstate`). Checked by putting the Projects page in that frozen state: before the fix it stayed on the skeleton, and after it the list comes back. Ordinary back, forward, and the instant preview behave as before.
+How that left a skeleton: Safari kept the page it left, frozen in the back-forward cache, with the skeleton still on screen. A swipe back thawed it exactly as it was, and since the address never changed inside it, nothing cleared the preview.
+
+Fixes, both in `components/query-provider.tsx`:
+
+- The preview listener now runs on `window` in the bubble phase, after Next.js has handled the tap, and only shows a preview when Next.js took the tap for an in-app navigation (it prevented the default). Project cards and the Back link now navigate in-app. Opening a project went from about 560 ms (a full page load) to about 350 ms on an emulated phone with throttled 4G and CPU, and more on real networks.
+- The preview also clears when the page is left (`pagehide`), when it is restored from the back-forward cache (`pageshow` with `persisted`), and on every back or forward step (`popstate`), for full page loads that still happen, such as a tab older than the latest deploy.
+
+Checked: before, a project tap was a full page load and the restored Projects page stayed on the skeleton; after, every in-page link navigates in-app, the restored page shows the list, and back, forward, and the cached preview behave as before.
 
 ## 2026-11-30: Next.js 16.4.0 to 16.4.6
 
