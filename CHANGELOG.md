@@ -1,0 +1,63 @@
+# Changelog
+
+What changed on the public site, why, and what is still open. Newest first.
+
+## Still open
+
+- **Words in the editor.** The site description is empty, so pages fall back to a written description. A real description, a few About paragraphs about what Rosa makes and for whom, a subheading on every project, and alt text on every picture would do more for search and AI answers than any code here.
+- **Search Console and Bing Webmaster Tools.** Verify the site (`GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` in Vercel) and submit `https://rosachenliang.com/sitemap.xml` in both. Bing also feeds ChatGPT and Copilot search.
+- **Picture caching.** Pictures come from Supabase Storage with whatever cache lifetime the editor set on upload; the default is one hour. If a stored file never changes under the same path, uploading with a one-year `cacheControl` lets returning visitors skip re-downloading. That change belongs in the editor repository.
+- **Next.js upgrade.** `next build` warns that Next.js 16.4.0 has a known security advisory. Upgrade in its own change.
+- **The curtain.** It still takes about two seconds on each new tab. That is the design, not a loading problem.
+- **Framework JavaScript.** Lighthouse reports about 28 KB unused and 13 KB of old-browser polyfills, all inside Next.js's own bundle. The app cannot trim them.
+
+## 2026-11-30: follow-up to #4, Sourcery's review
+
+Sourcery reviewed #4 seconds after it merged. Real findings fixed:
+
+- The home page's structured data had listed every project although the page shows only a picture and a sentence. It now describes only what the page shows, so the home page no longer loads the projects at all, and a failed projects query cannot take it down. `/llms.txt` describes the home page as it is.
+- A project without a subheading reads as an empty string where the row is loaded.
+- A second tap on Full screen while the first request is pending is ignored, and the page-filling overlay never opens when full screen succeeded.
+- A video or embed in a full-screen reel fills the screen at its own shape, so a portrait video no longer runs off the bottom.
+- Hidden headings and image credits use the saved site name instead of a constant.
+- The SEO tests write the line separators as escapes and check that clipped descriptions keep their beginning and end on a whole word.
+
+Checked and left alone: the test file did parse (the "line breaks" were U+2028 and U+2029, valid in JavaScript strings), and section pictures were already in the sitemap, because `getProjects` returns every project picture.
+
+## 2026-11-30: #4, search, AI, speed, and full screen on iPhone
+
+### Search and AI
+
+A grader (grademypage, Citable) failed the live site on: no meta description, no `og:description`, no canonical link, no JSON-LD, AI crawlers blocked in `robots.txt`, no `/llms.txt`, and thin home-page text.
+
+- Every page sends a title that names Rosa, a description, a canonical address, and a full Open Graph and Twitter preview with a share image.
+- JSON-LD on every page (see the README for the types). It is escaped so text from the editor cannot close the script tag.
+- `robots.txt` allows AI crawlers, reversing #18 on purpose (see the README for how to block training again).
+- `/llms.txt`, an image-aware sitemap, alt text fallbacks, and hidden headings that name Rosa.
+- Static pages put their meta tags in `<head>` for every user agent, AI crawlers included. No streaming-metadata workaround was needed.
+
+### Speed
+
+Measured on a local production build with sample data, an emulated phone, a throttled 4G connection, and a 4× slower CPU.
+
+| Fresh load | Before | After |
+|---|---|---|
+| First visit in a new tab, page visible | about 3.2 s | about 2.45 s |
+| Largest picture painted | about 0.6 s | about 0.42 s |
+| First paint (Lighthouse, applied throttling) | about 1.6 s | about 0.9 s |
+| Font files | 6 (155 KB) | 3 (85 KB) |
+| Full-size pictures fetched before any viewer opens | one per zoomable picture | none |
+
+- The zoom viewer kept every picture's full-size file in the page, so project pages downloaded each one on arrival. It now loads when the viewer opens.
+- The curtain's opening plays in CSS from the first paint instead of waiting for the scripts. GSAP lifts it at the same moment in the choreography.
+- The stylesheet is inlined, the creepy look's fonts are no longer preloaded, the browser connects to Supabase Storage early, the first picture on Projects and Illustration loads eagerly, and blurred placeholders are drawn once.
+- Without JavaScript the curtain no longer covers the page.
+- Lighthouse on mobile: performance 88 to 97, accessibility, best practices, and SEO 100.
+
+### Full screen on iPhone
+
+Safari on iPhone has no Fullscreen API for ordinary elements. The reel's fallback overlay was trapped inside its plate, whose scroll animation sets a transform, and the video player had no fallback. Both now hold the plate still (`components/fill-screen.ts`) and fill the screen. A video opens in the phone's own player once its file has loaded.
+
+### Tried and dropped
+
+To keep the site looking exactly as it did, these were built and then removed before merging: an About excerpt and a selected-projects list on the home page, question-and-answer headings with FAQ structured data, and visible "last updated" and "published" dates.
