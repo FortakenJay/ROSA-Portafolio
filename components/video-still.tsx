@@ -11,6 +11,8 @@ function usePlayerChrome(playing: boolean) {
   const frame = useRef<HTMLDivElement>(null);
   const idle = useRef<number | null>(null);
   const playingRef = useRef(playing);
+  // A second tap while the browser is still answering the first request is ignored.
+  const requesting = useRef(false);
   const [lit, setLit] = useState(true);
   const [full, setFull] = useState(false);
   const [open, setOpen] = useState(false);
@@ -108,13 +110,18 @@ function usePlayerChrome(playing: boolean) {
       releasePlate(node);
       return;
     }
+    if (requesting.current) return;
     holdPlate(node);
     if (canRequestFullscreen(node)) {
+      requesting.current = true;
       try {
         await node.requestFullscreen();
         return;
       } catch {
-        // Fall through to the phone's player or the page-filling overlay.
+        // Fall through to the phone's player or the page-filling overlay, unless full screen happened anyway.
+        if (document.fullscreenElement === node) return;
+      } finally {
+        requesting.current = false;
       }
     }
     if (native?.()) {
@@ -295,6 +302,7 @@ function PlayerStage({
   return (
     <div
       ref={frame}
+      data-media-frame=""
       className={`relative block ${full ? "grid h-full w-full place-items-center bg-ink" : ""} ${open ? "player-open" : ""} ${className ?? ""}`}
       style={{
         ...(full ? {} : { aspectRatio: `${width} / ${height}` }),

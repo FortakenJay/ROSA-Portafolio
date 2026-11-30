@@ -13,6 +13,8 @@ function useReelChrome(playing: boolean) {
   const held = useRef(false);
   const fromPointer = useRef(false);
   const playingRef = useRef(playing);
+  // A second tap while the browser is still answering the first request is ignored.
+  const requesting = useRef(false);
   const [full, setFull] = useState(false);
   const [open, setOpen] = useState(false);
   const [lit, setLit] = useState(true);
@@ -124,6 +126,7 @@ function useReelChrome(playing: boolean) {
       }
       return;
     }
+    if (requesting.current) return;
     holdPlate(node);
     // On iPhone there is no Fullscreen API for a <div>: fill the page instead, with the plate held still.
     function fillPage() {
@@ -134,10 +137,13 @@ function useReelChrome(playing: boolean) {
       fillPage();
       return;
     }
+    requesting.current = true;
     try {
       await node.requestFullscreen();
     } catch {
-      fillPage();
+      if (document.fullscreenElement !== node) fillPage();
+    } finally {
+      requesting.current = false;
     }
   }
 

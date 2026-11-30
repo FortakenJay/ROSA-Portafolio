@@ -19,7 +19,7 @@ export async function GET() {
 
   line("## Pages");
   line();
-  line(`- [Home](${absoluteUrl("/")}): ${name}, ${roleInSentence()}. A featured picture and selected projects.`);
+  line(`- [Home](${absoluteUrl("/")}): ${name}, ${roleInSentence()}. A featured picture and a short note.`);
   line(`- [Projects](${absoluteUrl("/projects")}): every published project, each with its pictures and captions.`);
   line(`- [Illustration](${absoluteUrl("/illustration")}): a gallery of illustration pieces.`);
   line(`- [About](${absoluteUrl("/about")}): who ${name} is, and how to get in touch.`);

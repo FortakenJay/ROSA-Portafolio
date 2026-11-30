@@ -207,7 +207,7 @@ export function breadcrumbNode(path: string, crumbs: Crumb[]): Node {
   };
 }
 
-export function imageObject(image: CmsImage, caption: string): Node | null {
+export function imageObject(image: CmsImage, caption: string, credit: string = DEFAULT_NAME): Node | null {
   const url = imageUrl(image);
   if (!url) return null;
   const text = caption.trim() || image.alt.trim();
@@ -217,7 +217,7 @@ export function imageObject(image: CmsImage, caption: string): Node | null {
     url,
     ...(text ? { caption: text } : {}),
     creator: { "@id": PERSON_ID },
-    creditText: DEFAULT_NAME,
-    copyrightNotice: `© ${DEFAULT_NAME}`,
+    creditText: credit,
+    copyrightNotice: `© ${credit}`,
   };
 }

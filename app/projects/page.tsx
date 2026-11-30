@@ -76,7 +76,7 @@ export default async function ProjectsPage() {
     <>
       <JsonLd data={structured} />
       <Remember queryKey={keyForPath("/projects") ?? ["rosa", "projects"]} data={list} />
-      <ProjectsView projects={list} />
+      <ProjectsView projects={list} name={name} />
     </>
   );
 }
