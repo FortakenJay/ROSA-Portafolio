@@ -354,9 +354,36 @@ dialog.zoom-dialog {
 
 .reel-stage.is-open .reel-frame,
 .reel-stage:fullscreen .reel-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+/* A picture filling the screen keeps its shape and sits in the middle. */
+.reel-stage.is-open .reel-frame > picture img,
+.reel-stage:fullscreen .reel-frame > picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* The blurred placeholder would otherwise fill the bars around the picture. */
+  background: none !important;
+}
+
+/* A video filling the page where the Fullscreen API is missing (iPhone before its file has loaded). */
+.player-open {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100vw;
+  height: 100dvh;
+}
+
+/* The scroll animation's transform would trap a fixed overlay inside its plate. See components/fill-screen.ts. */
+[data-flow="plate"][data-filling] {
+  transform: none !important;
 }
 
 .reel-stage.is-open .reel-frame svg,

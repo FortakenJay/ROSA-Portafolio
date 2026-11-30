@@ -29,6 +29,20 @@ Optional verification for Google Search Console and Bing Webmaster Tools: set `G
 
 The words do the most work. A full site description, a few About paragraphs that say what Rosa makes and for whom, a subheading on every project, and alt text on every picture are what search engines and AI assistants quote.
 
+## Speed
+
+A first visit should feel quick on a phone, so a few things are deliberate:
+
+- **The curtain's opening runs in CSS** from the first paint, while the scripts load. GSAP only lifts it, at the same point in the choreography. Without JavaScript the curtain is hidden.
+- **The stylesheet is inlined** in the HTML (`experimental.inlineCss`), so the first paint does not wait on a second request.
+- **Only the cutesy look's fonts are preloaded.** The creepy look's fonts load when that look is on.
+- **The browser connects to Supabase Storage early** (a `preconnect` hint), so the first picture starts sooner.
+- **Full-size files load only when the zoom viewer opens.** The page itself uses the responsive AVIF and WebP sizes.
+- **The first picture on each page loads right away**; the rest load as they come near the screen.
+- **YouTube and Vimeo stay a poster** until someone presses Play.
+
+Full screen uses the browser's Fullscreen API where there is one. Safari on iPhone has none for ordinary elements, so a reel fills the page with an overlay instead, and a video opens in the phone's own player once its file has loaded (`components/fill-screen.ts`).
+
 ## Run it locally
 
 ```bash

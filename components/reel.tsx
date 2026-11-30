@@ -1,9 +1,9 @@
 "use client";
 
 import { ArrowsInIcon, ArrowsOutIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArtworkImage } from "@/components/artwork-image";
+import { canRequestFullscreen, holdPlate, lockPage, releasePlate } from "@/components/fill-screen";
 import { Plate } from "@/components/plate";
 import type { Shot } from "@/lib/shots";
 
@@ -59,10 +59,7 @@ function useReelChrome(playing: boolean) {
   }
 
   function restorePlate(node: HTMLElement) {
-    const plate = node.closest("[data-flow='plate']");
-    if (!(plate instanceof HTMLElement)) return;
-    plate.style.transform = "";
-    ScrollTrigger.refresh();
+    releasePlate(node);
   }
 
   useEffect(() => {
@@ -78,8 +75,7 @@ function useReelChrome(playing: boolean) {
 
   useEffect(() => {
     if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockPage();
     function onKey(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
       setOpen(false);
@@ -88,7 +84,7 @@ function useReelChrome(playing: boolean) {
     }
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = previous;
+      unlock();
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
@@ -128,14 +124,20 @@ function useReelChrome(playing: boolean) {
       }
       return;
     }
-    const plate = node.closest("[data-flow='plate']");
-    if (plate instanceof HTMLElement) plate.style.transform = "none";
+    holdPlate(node);
+    // On iPhone there is no Fullscreen API for a <div>: fill the page instead, with the plate held still.
+    function fillPage() {
+      setOpen(true);
+      showControls();
+    }
+    if (!canRequestFullscreen(node)) {
+      fillPage();
+      return;
+    }
     try {
       await node.requestFullscreen();
     } catch {
-      restorePlate(node);
-      setOpen(true);
-      showControls();
+      fillPage();
     }
   }
 
@@ -228,7 +230,7 @@ function ReelStage({
   const video = embed || (frame.kind === "image" && Boolean(frame.image.variants.video));
   return (
     <div ref={stage} className={`reel-stage relative border-2 border-ink p-1.5 ${open ? "is-open" : ""}`} style={playing && !lit ? { cursor: "none" } : undefined}>
-      <div className="reel-frame relative border-2 border-ink" onPointerMove={onMove}>
+      <div className="reel-frame relative border-2 border-ink" onPointerMove={onMove} onPointerDown={onMove}>
         {frame.kind === "image" ? (
           <ArtworkImage image={frame.image} sizes="(min-width: 56rem) 56rem, 100vw" priority={priority} controls={video} fullscreen={false} className="w-full" />
         ) : (
