@@ -5,7 +5,7 @@ import { Remember } from "@/components/remember";
 import { devStandIns, getProjects, getSite } from "@/lib/cms";
 import { projects } from "@/lib/content";
 import { keyForPath } from "@/lib/page-cache";
-import { aboutParagraphs, absoluteUrl, graph, homeTitle, imageUrl, nameOf, pageMetadata, pageNode, PERSON_ID, siteDescription, withAlt } from "@/lib/seo";
+import { absoluteUrl, graph, homeTitle, imageUrl, nameOf, pageMetadata, pageNode, PERSON_ID, siteDescription, withAlt } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite();
@@ -24,7 +24,6 @@ export default async function Home() {
         ? projects.map((project) => ({ slug: project.slug, title: project.title, logline: project.logline }))
         : [];
   const home: HomeModel = {
-    name,
     image: withAlt(site?.homeImage ?? null, `Featured artwork by ${name}`),
     homeText: site?.homeText ?? "",
     standIn: standIns
@@ -35,8 +34,6 @@ export default async function Home() {
           frame: { motif: featured.frames[0].motif, palette: featured.frames[0].palette, flip: featured.frames[0].flip },
         }
       : null,
-    about: aboutParagraphs(site)[0] ?? "",
-    featured: list.slice(0, 3),
   };
   const structured = graph(
     pageNode({
