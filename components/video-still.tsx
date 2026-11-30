@@ -1,8 +1,8 @@
 "use client";
 
 import { ArrowsInIcon, ArrowsOutIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { canRequestFullscreen, holdPlate, lockPage, releasePlate } from "@/components/fill-screen";
 
 const chrome =
   "player-control absolute z-10 grid place-items-center transition-opacity duration-500 motion-reduce:transition-none";
@@ -13,6 +13,7 @@ function usePlayerChrome(playing: boolean) {
   const playingRef = useRef(playing);
   const [lit, setLit] = useState(true);
   const [full, setFull] = useState(false);
+  const [open, setOpen] = useState(false);
 
   function clearIdle() {
     if (idle.current === null) return;
@@ -69,16 +70,29 @@ function usePlayerChrome(playing: boolean) {
       const active = document.fullscreenElement === node;
       setFull(active);
       if (active || !node) return;
-      const plate = node.closest("[data-flow='plate']");
-      if (!(plate instanceof HTMLElement)) return;
-      plate.style.transform = "";
-      ScrollTrigger.refresh();
+      releasePlate(node);
     }
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
-  async function toggleFull() {
+  useEffect(() => {
+    if (!open) return;
+    const unlock = lockPage();
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      if (frame.current) releasePlate(frame.current);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      unlock();
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  // `native` opens the phone's own video player (iPhone) and says whether it did.
+  async function toggleFull(native?: () => boolean) {
     const node = frame.current;
     if (!node) return;
     if (document.fullscreenElement === node) {
@@ -89,16 +103,29 @@ function usePlayerChrome(playing: boolean) {
       }
       return;
     }
-    const plate = node.closest("[data-flow='plate']");
-    if (plate instanceof HTMLElement) plate.style.transform = "none";
-    try {
-      await node.requestFullscreen();
-    } catch {
-      if (plate instanceof HTMLElement) plate.style.transform = "";
+    if (open) {
+      setOpen(false);
+      releasePlate(node);
+      return;
     }
+    holdPlate(node);
+    if (canRequestFullscreen(node)) {
+      try {
+        await node.requestFullscreen();
+        return;
+      } catch {
+        // Fall through to the phone's player or the page-filling overlay.
+      }
+    }
+    if (native?.()) {
+      releasePlate(node);
+      return;
+    }
+    setOpen(true);
+    showControls();
   }
 
-  return { frame, lit, full, showControls, holdOpen, toggleFull };
+  return { frame, lit, full: full || open, open, showControls, holdOpen, toggleFull };
 }
 
 function markFirstFrame(node: HTMLVideoElement) {
@@ -233,6 +260,7 @@ function PlayerStage({
   fullscreen,
   lit,
   full,
+  open,
   started,
   playing,
   hidden,
@@ -254,6 +282,7 @@ function PlayerStage({
   fullscreen: boolean;
   lit: boolean;
   full: boolean;
+  open: boolean;
   started: boolean;
   playing: boolean;
   hidden: string;
@@ -266,12 +295,13 @@ function PlayerStage({
   return (
     <div
       ref={frame}
-      className={`relative block ${full ? "grid h-full w-full place-items-center bg-ink" : ""} ${className ?? ""}`}
+      className={`relative block ${full ? "grid h-full w-full place-items-center bg-ink" : ""} ${open ? "player-open" : ""} ${className ?? ""}`}
       style={{
         ...(full ? {} : { aspectRatio: `${width} / ${height}` }),
         cursor: controls && playing && !lit ? "none" : undefined,
       }}
       onPointerMove={controls ? showControls : undefined}
+      onPointerDown={controls ? showControls : undefined}
     >
       <StillMedia video={video} src={src} poster={poster} alt={alt} started={started} onPlaying={onPlaying} onPause={onPause} />
       <PlayerButtons
@@ -311,7 +341,25 @@ export function VideoStill({
   const video = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const { frame, lit, full, showControls, holdOpen, toggleFull } = usePlayerChrome(playing);
+  const { frame, lit, full, open, showControls, holdOpen, toggleFull } = usePlayerChrome(playing);
+
+  // iPhone: hand the video to the phone's own full-screen player. It needs the file's first details loaded,
+  // so before that the page-filling overlay is used instead.
+  function nativeFullscreen() {
+    const node = video.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (!node || typeof node.webkitEnterFullscreen !== "function") return false;
+    if (!node.getAttribute("src")) {
+      node.src = src;
+      setStarted(true);
+    }
+    if (node.readyState < 1) return false;
+    try {
+      node.webkitEnterFullscreen();
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   return (
     <PlayerStage
@@ -327,6 +375,7 @@ export function VideoStill({
       fullscreen={fullscreen}
       lit={lit}
       full={full}
+      open={open}
       started={started}
       playing={playing}
       hidden={!playing || lit ? "opacity-100" : "pointer-events-none opacity-0"}
@@ -338,7 +387,7 @@ export function VideoStill({
         else showControls();
         playOrPause(node, src, () => setStarted(true), setPlaying);
       }}
-      toggleFull={toggleFull}
+      toggleFull={() => toggleFull(nativeFullscreen)}
       onPlaying={setPlaying}
       onPause={holdOpen}
     />

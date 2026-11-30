@@ -54,8 +54,17 @@ function turnOf(_index: number, target: Element) {
   return Number((target as HTMLElement).dataset.turn);
 }
 
-function tiltOf(_index: number, target: Element) {
-  return Number((target as HTMLElement).dataset.tilt);
+// The name, the rule under it and the roses play in CSS from the first paint (globals.css), while the
+// scripts are still loading. The curtain rises once the page can respond, after what is left of that intro.
+// The name holds for a moment after the rule is drawn, then the curtain rises. Seconds left until then.
+function secondsUntilRise(scope: HTMLElement, hold = 0.3) {
+  const rule = scope.querySelector("[data-curtain-rule]");
+  const animation = rule?.getAnimations?.()[0];
+  if (!animation) return hold;
+  const end = animation.effect?.getComputedTiming().endTime;
+  const now = animation.currentTime;
+  if (typeof end !== "number" || typeof now !== "number") return hold;
+  return Math.max(0, (end - now) / 1000 + hold);
 }
 
 function subscribeCurtain() {
@@ -107,11 +116,6 @@ export function Curtain({ name }: { name: string }) {
     body.style.top = `-${scrollY}px`;
     body.style.width = "100%";
 
-    gsap.set("[data-rose]", {
-      scale: 0.42,
-      rotation: tiltOf,
-      transformOrigin: "50% 50%",
-    });
     gsap.set("[data-fall]", { opacity: 1, y: 0, rotation: turnOf, transformOrigin: "50% 50%" });
 
     const blockKeys = (event: KeyboardEvent) => {
@@ -149,11 +153,8 @@ export function Curtain({ name }: { name: string }) {
             setVisible(false);
           },
         })
-        .from("[data-curtain-name]", { scale: 0.94, duration: 0.7, ease: "power3.out" })
-        .from("[data-curtain-rule]", { scaleX: 0, duration: 0.4, transformOrigin: "center" }, "-=0.25")
-        .add("rise", "+=0.3")
+        .add("rise", secondsUntilRise(scope))
         .to(node, { clipPath: "inset(0 0 100% 0)", duration: 0.85 }, "rise")
-        .to("[data-rose]", { scale: 1, duration: 0.9, ease: "power2.out", transformOrigin: "50% 50%" }, 0)
         .to(
           "[data-fall]",
           {
@@ -182,7 +183,7 @@ export function Curtain({ name }: { name: string }) {
             data-fall="true"
             data-turn={petal.turn}
             className={`absolute rounded-[50%_50%_50%_50%/70%_70%_30%_30%] ${petal.y % 20 < 10 ? "bg-primary-500" : "bg-primary-600"}`}
-            style={{ left: `${petal.x}%`, top: `${petal.y}%`, width: petal.w, height: petal.h }}
+            style={{ left: `${petal.x}%`, top: `${petal.y}%`, width: petal.w, height: petal.h, transform: `rotate(${petal.turn}deg)` }}
           />
         ))}
       </div>
@@ -196,9 +197,8 @@ export function Curtain({ name }: { name: string }) {
             <div
               key={`${rose.x}-${rose.y}`}
               data-rose="true"
-              data-tilt={rose.tilt}
               className="absolute"
-              style={{ left: `${rose.x}%`, top: `${rose.y}%`, width: rose.size, height: rose.size }}
+              style={{ left: `${rose.x}%`, top: `${rose.y}%`, width: rose.size, height: rose.size, ["--tilt" as string]: `${rose.tilt}deg` }}
             >
               {outerSpins.map((spin, index) => (
                 <span

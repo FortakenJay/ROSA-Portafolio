@@ -4,8 +4,10 @@ import { ArtworkImage } from "@/components/artwork-image";
 import { Plate } from "@/components/plate";
 import type { CmsImage } from "@/lib/cms";
 import type { PlateSpec } from "@/lib/content";
+import { DEFAULT_NAME } from "@/lib/site";
 
 export type AboutModel = {
+  name: string;
   image: CmsImage | null;
   portrait: PlateSpec | null;
   paragraphs: string[];
@@ -15,7 +17,7 @@ export type AboutModel = {
 export function AboutView({ about }: { about: AboutModel }) {
   return (
     <section className="mx-auto flex w-full max-w-xl flex-col items-center px-4 pb-8">
-      <h1 className="sr-only">About</h1>
+      <h1 className="sr-only">{`About ${about.name || DEFAULT_NAME}`}</h1>
       {about.image || about.portrait ? (
         <div data-flow="plate" className="size-56 overflow-hidden rounded-full border-2 border-ink sm:size-64">
           {about.image ? (
