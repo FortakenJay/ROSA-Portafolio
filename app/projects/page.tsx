@@ -1,36 +1,20 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
-import { ProjectsView, type ProjectCard } from "@/components/projects-view";
+import { ProjectsView, type ProjectCard, type ProjectsModel } from "@/components/projects-view";
 import { Remember } from "@/components/remember";
 import { devStandIns, getProjects, getSite } from "@/lib/cms";
-import { projects } from "@/lib/content";
+import { firstPlate, projects } from "@/lib/content";
 import { keyForPath } from "@/lib/page-cache";
-import { absolute, firstStill, pageMetadata, siteName, stillOf } from "@/lib/seo";
-import { PERSON_ID, breadcrumbs, imageObject, pageGraph, webPage } from "@/lib/structured-data";
-
-function projectCover(image: Parameters<typeof stillOf>[0], name: string) {
-  const still = stillOf(image);
-  return still ? { image: imageObject(still, name) } : {};
-}
-
-function projectsText(name: string) {
-  return `Animation and storyboard projects by ${name}.`;
-}
+import { absoluteUrl, breadcrumbNode, graph, listingDescription, nameOf, pageMetadata, pageNode, PERSON_ID, titleFor, withAlt } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [site, published] = await Promise.all([getSite(), getProjects()]);
-  return pageMetadata({
-    site,
-    title: "Projects",
-    description: projectsText(siteName(site)),
-    path: "/projects",
-    still: firstStill(published.flatMap((project) => [project.cover, ...project.images.map((item) => item.image)])),
-  });
+  return pageMetadata({ site, title: titleFor("Projects", site), description: listingDescription("Projects", site, published), path: "/projects" });
 }
 
 export default async function ProjectsPage() {
-  const [fromDatabase, site] = await Promise.all([getProjects(), getSite()]);
-  const name = siteName(site);
+  const [site, fromDatabase] = await Promise.all([getSite(), getProjects()]);
+  const name = nameOf(site);
   const standIn = fromDatabase.length === 0 && devStandIns();
   const list: ProjectCard[] = standIn
     ? projects.map((project) => ({
@@ -38,39 +22,53 @@ export default async function ProjectsPage() {
         title: project.title,
         logline: project.logline,
         image: null,
-        frame: { motif: project.frames[0].motif, palette: project.frames[0].palette, flip: project.frames[0].flip },
+        frame: firstPlate(project),
       }))
     : fromDatabase.map((project) => ({
         slug: project.slug,
         title: project.title,
         logline: project.subheading,
-        image: project.cover ?? project.images[0]?.image ?? null,
+        image: withAlt(project.cover ?? project.images[0]?.image ?? null, `${project.title}, a project by ${name}`),
         frame: null,
       }));
+  const crumbs = [
+    { name: "Home", path: "/" },
+    { name: "Projects", path: "/projects" },
+  ];
+  const structured = graph(
+    pageNode({
+      type: "CollectionPage",
+      path: "/projects",
+      name: `Projects by ${name}`,
+      description: listingDescription("Projects", site, fromDatabase),
+      crumbs,
+      extra: {
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: list.length,
+          itemListElement: list.map((project, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            item: {
+              "@type": "CreativeWork",
+              "@id": `${absoluteUrl(`/projects/${project.slug}`)}#work`,
+              url: absoluteUrl(`/projects/${project.slug}`),
+              name: project.title,
+              ...(project.logline ? { description: project.logline } : {}),
+              creator: { "@id": PERSON_ID },
+            },
+          })),
+        },
+      },
+    }),
+    breadcrumbNode("/projects", crumbs),
+  );
 
   return (
     <>
-      <JsonLd
-        data={pageGraph([
-          webPage("CollectionPage", "/projects", `Projects, ${name}`, projectsText(name), {
-            hasPart: fromDatabase.map((project) => ({
-              "@type": "CreativeWork",
-              "@id": `${absolute(`/projects/${project.slug}`)}#work`,
-              name: project.title,
-              url: absolute(`/projects/${project.slug}`),
-              ...(project.subheading ? { description: project.subheading } : {}),
-              creator: { "@id": PERSON_ID },
-              ...projectCover(project.cover ?? project.images[0]?.image, name),
-            })),
-          }),
-          breadcrumbs([
-            { name, path: "/" },
-            { name: "Projects", path: "/projects" },
-          ]),
-        ])}
-      />
-      <Remember queryKey={keyForPath("/projects") ?? ["rosa", "projects"]} data={list} />
-      <ProjectsView projects={list} />
+      <JsonLd data={structured} />
+      <Remember queryKey={keyForPath("/projects") ?? ["rosa", "projects"]} data={{ projects: list, name } satisfies ProjectsModel} />
+      <ProjectsView projects={list} name={name} />
     </>
   );
 }

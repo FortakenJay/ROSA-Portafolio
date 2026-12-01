@@ -326,19 +326,7 @@ dialog.zoom-dialog {
   overflow: hidden;
 }
 
-.reel-stage.is-open {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  box-sizing: border-box;
-  width: 100vw;
-  height: 100dvh;
-  margin: 0;
-  border: 0;
-  background: var(--paper);
-  padding: 0;
-}
-
+.reel-stage.is-open,
 .reel-stage:fullscreen {
   position: fixed;
   inset: 0;
@@ -354,9 +342,44 @@ dialog.zoom-dialog {
 
 .reel-stage.is-open .reel-frame,
 .reel-stage:fullscreen .reel-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+/* A picture filling the screen keeps its shape and sits in the middle. */
+.reel-stage.is-open .reel-frame > picture img,
+.reel-stage:fullscreen .reel-frame > picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* The blurred placeholder would otherwise fill the bars around the picture. */
+  background: none !important;
+}
+
+/* A video or embed in a reel filling the screen: its frame takes the whole screen and the video sits inside it
+   at its own shape (object-fit: contain), so a portrait video fits instead of running off the bottom. */
+.reel-stage.is-open .reel-frame > [data-media-frame],
+.reel-stage:fullscreen .reel-frame > [data-media-frame] {
+  width: 100%;
+  height: 100%;
+}
+
+/* A video filling the page where the Fullscreen API is missing (iPhone before its file has loaded). */
+.player-open {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100vw;
+  height: 100dvh;
+}
+
+/* The scroll animation's transform would trap a fixed overlay inside its plate. See components/fill-screen.ts. */
+[data-flow="plate"][data-filling] {
+  transform: none !important;
 }
 
 .reel-stage.is-open .reel-frame svg,
@@ -374,6 +397,48 @@ html:not([data-curtain="seen"]):has(.curtain) body {
 html[data-curtain="seen"] .curtain,
 html[data-curtain="seen"] .curtain-petals {
   display: none;
+}
+
+/* The curtain's opening plays in CSS from the first paint, while the scripts load. The rise is in curtain.tsx.
+   Timings and curves match the original GSAP timeline: power3.out, power3.inOut and power2.out. */
+.curtain [data-rose] {
+  transform: rotate(var(--tilt, 0deg));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .curtain [data-curtain-name] {
+    animation: curtain-name-in 0.7s cubic-bezier(0.33, 1, 0.68, 1) both;
+  }
+
+  .curtain [data-curtain-rule] {
+    transform-origin: center;
+    animation: curtain-rule-in 0.4s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both;
+  }
+
+  .curtain [data-rose] {
+    animation: curtain-rose-grow 0.9s cubic-bezier(0.5, 1, 0.89, 1) both;
+  }
+}
+
+@keyframes curtain-name-in {
+  from {
+    transform: scale(0.94);
+  }
+}
+
+@keyframes curtain-rule-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes curtain-rose-grow {
+  from {
+    transform: rotate(var(--tilt, 0deg)) scale(0.42);
+  }
+  to {
+    transform: rotate(var(--tilt, 0deg)) scale(1);
+  }
 }
 
 html:not([data-look="creepy"]) .not-found-creepy,

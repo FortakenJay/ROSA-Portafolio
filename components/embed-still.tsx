@@ -2,10 +2,10 @@
 
 import { PlayIcon, PresentationIcon } from "@phosphor-icons/react";
 import { useState } from "react";
+import { controlLook, playDisc } from "@/components/player-controls";
 import { embedName, embedSrc, isVideoEmbed, type Embed } from "@/lib/embeds";
 
-const play =
-  "player-control player-play pointer-events-none absolute top-1/2 left-1/2 z-10 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full";
+const play = `${controlLook} pointer-events-none ${playDisc}`;
 
 export function EmbedStill({
   embed,
@@ -30,7 +30,7 @@ export function EmbedStill({
 
   if (controls && (live || !video)) {
     return (
-      <div className={frame} style={ratio}>
+      <div data-media-frame="" className={frame} style={ratio}>
         <iframe
           src={embedSrc(embed)}
           title={title}
@@ -54,7 +54,7 @@ export function EmbedStill({
 
   if (!controls) {
     return (
-      <div className={frame} style={ratio} role="img" aria-label={title}>
+      <div data-media-frame="" className={frame} style={ratio} role="img" aria-label={title}>
         {still}
         {video ? (
           <span aria-hidden="true" className={play}>
@@ -66,7 +66,7 @@ export function EmbedStill({
   }
 
   return (
-    <div className={frame} style={ratio}>
+    <div data-media-frame="" className={frame} style={ratio}>
       {still}
       <button type="button" onClick={() => setLive(true)} aria-label={`Play ${title}`} className="absolute inset-0 z-10 cursor-pointer" />
       <span aria-hidden="true" className={play}>

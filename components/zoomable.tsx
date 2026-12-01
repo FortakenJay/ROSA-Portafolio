@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArtworkImage } from "@/components/artwork-image";
 import { Plate } from "@/components/plate";
 import type { Shot } from "@/lib/shots";
+import { storageUrl } from "@/lib/storage";
 
 const minScale = 1;
 const maxScale = 4;
@@ -171,13 +172,18 @@ export function Zoomable({
           >
             <div ref={view} className="w-[min(100%,56rem)]">
               {shot.kind === "image" ? (
-                <img
-                  src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/portfolio/${shot.image.variants.lightbox}`}
-                  alt={shot.image.alt}
-                  width={shot.image.width}
-                  height={shot.image.height}
-                  className="w-full border-2 border-ink"
-                />
+                // The full-size file loads when the viewer opens, not with the page.
+                open ? (
+                  <img
+                    src={storageUrl(shot.image.variants.lightbox)}
+                    alt={shot.image.alt}
+                    width={shot.image.width}
+                    height={shot.image.height}
+                    decoding="async"
+                    className="w-full border-2 border-ink"
+                    style={{ aspectRatio: `${shot.image.width} / ${shot.image.height}`, backgroundColor: shot.image.dominantColor ?? undefined }}
+                  />
+                ) : null
               ) : (
                 <Plate spec={shot.spec} className="w-full border-2 border-ink" />
               )}
