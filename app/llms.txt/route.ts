@@ -1,11 +1,16 @@
 import { getIllustrations, getProjects, getSite } from "@/lib/cms";
+import { readOr } from "@/lib/read-or";
 import { aboutParagraphs, absoluteUrl, nameOf, personDescription, roleInSentence, siteDescription, socialLinks } from "@/lib/seo";
 import { ROLE } from "@/lib/site";
 
 // /llms.txt: a plain summary of who Rosa is and what is on the site, for AI assistants and the tools behind them.
 // It reads the same published rows as the pages, so it changes when the editor saves.
 export async function GET() {
-  const [site, projects, illustrations] = await Promise.all([getSite(), getProjects(), getIllustrations()]);
+  const [site, projects, illustrations] = await Promise.all([
+    readOr(getSite(), null),
+    readOr(getProjects(), []),
+    readOr(getIllustrations(), []),
+  ]);
   const name = nameOf(site);
   const lines: string[] = [];
   const line = (text = "") => lines.push(text.replace(/\s+/g, " ").trim());
